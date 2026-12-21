@@ -105,7 +105,7 @@ mapping(address studente => mapping(uint256 idLivello => uint256 tokenId)) publi
 
 | Firma | Chi può chiamarla | Cosa fa |
 |---|---|---|
-| `constructor()` | chi fa il deploy | `ERC721("Attestato Gauntlet", "GAUNTLET")`. |
+| `constructor()` | chi fa il deploy | `ERC721("Attestato Gauntlet", "GAUNTLET")`; dà `DEFAULT_ADMIN_ROLE` a `msg.sender`, che poi assegna `CONIATORE` a Gauntlet. Non assegna `CONIATORE` a nessuno. |
 | `conia(address studente, uint256 idLivello) external returns (uint256 tokenId)` | solo `CONIATORE` (`onlyRole`): è Gauntlet a chiamarla in `consegna` | Conia l'attestato dello studente per quel livello. |
 | `locked(uint256 tokenId) external view returns (bool)` | chiunque | Sempre `true` se il token esiste (ERC-5192 minimale). |
 | `CONIATORE() view returns (bytes32)` | chiunque | Identificatore del ruolo che può coniare. |
