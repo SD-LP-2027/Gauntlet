@@ -1,31 +1,38 @@
-# Node modules
-/node_modules
+# Dipendenze (in qualunque cartella)
+node_modules/
 
-# Compilation output
+# Output di compilazione
 /dist
 
 # pnpm deploy output
 /bundle
 
-# Hardhat Build Artifacts
+# Artefatti di Hardhat
 /artifacts
 
-# Hardhat compilation (v2) support directory
+# Cartella di supporto alla compilazione
 /cache
 
-# Typechain output
+# Output di Typechain
 /types
 
-# Environment files
+# File di ambiente
 .env
 .env.*
 !.env.example
 
-# Hardhat coverage reports
+# Report di coverage
 /coverage
 
-# Gas snapshot files
+# Snapshot del gas
 /.gas-snapshot
 
-# Snapshot cheatcodes output
+# Output degli snapshot
 /snapshots
+
+# Backend: dati personali (registro delle matricole) e configurazione locale
+backend/.env
+backend/data/*.json
+
+# Frontend: build
+frontend/dist
