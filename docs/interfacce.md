@@ -298,14 +298,46 @@ Regole comuni della sezione 3. `creaIstanza` esegue `new Lotteria{value: msg.val
 
 Calcola lo stesso `estratto` usando `address(this)` e chiama `gioca` nella stessa transazione; ha `receive()` per ricevere il premio.
 
+| Firma | Chi può chiamarla | Cosa fa |
+|---|---|---|
+| `attacca(Lotteria lotteria) external payable` | lo studente, con `msg.value == PUNTATA` | Calcola `estratto` con la formula della Lotteria e `address(this)` al posto di `msg.sender`, poi chiama `lotteria.gioca{value: msg.value}(estratto)` nella stessa transazione. |
+| `receive() external payable` | la Lotteria (quando invia il premio) | Riceve il premio, che resta nel contratto (nessuna funzione di prelievo). |
+
 ### Correzione: LotteriaCorretta
 
-| Funzione | Cosa fa |
-|---|---|
-| `gioca(numero)` | Salva `{numero, blocco}`. |
-| `riscuoti()` | Richiede `block.number >= blocco + 2` e `block.number <= blocco + 256`; estrae con `blockhash(blocco + 1)`. |
+```solidity
+uint256 public constant PUNTATA = 0.0001 ether;
 
-**Errori:** `GiocataScaduta()`.
+struct Scommessa { uint256 numero; uint256 blocco; }      // blocco = 0: nessuna giocata
+
+mapping(address giocatore => Scommessa) public giocate;
+```
+
+(La struct si chiama `Scommessa` e non `Giocata` perché in Solidity non può avere lo stesso nome dell'evento `Giocata` dello stesso contratto.)
+
+| Firma | Chi può chiamarla | Cosa fa |
+|---|---|---|
+| `constructor() payable` | chi fa il deploy | `msg.value` è il montepremi. |
+| `gioca(uint256 numero) external payable` | chiunque, con `msg.value == PUNTATA` (altrimenti `PuntataErrata`) | Salva `giocate[msg.sender] = Scommessa(numero, block.number)` ed emette `Giocata`. |
+| `riscuoti() external` | chi ha una giocata salvata (altrimenti `NessunaGiocata`) | Richiede `block.number >= blocco + 2` e `block.number <= blocco + 256` (altrimenti `GiocataScaduta`); estrae `uint256(keccak256(abi.encodePacked(blockhash(blocco + 1), msg.sender))) % 100`; cancella la giocata prima di pagare; emette `Estrazione`; se l'estratto è uguale al numero invia tutto il saldo a `msg.sender` (se l'invio non riesce, `InvioFallito`). |
+| `PUNTATA() view returns (uint256)` | chiunque | 0.0001 ether. |
+| `giocate(address) view returns (uint256 numero, uint256 blocco)` | chiunque | Giocata in attesa di un giocatore. |
+
+**Eventi:**
+
+```solidity
+event Giocata(address indexed chi, uint256 numero, uint256 blocco);
+event Estrazione(address indexed chi, uint256 numero, uint256 estratto);
+```
+
+**Errori:**
+
+```solidity
+error GiocataScaduta();
+error PuntataErrata();
+error NessunaGiocata();
+error InvioFallito();
+```
 
 ---
 
