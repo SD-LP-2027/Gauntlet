@@ -365,11 +365,17 @@ await docente.signMessage(ethers.getBytes(ethers.solidityPackedKeccak256(["addre
 event BuonoRiscattato(address indexed destinatario, uint256 importo, bytes firma);
 ```
 
-**Errori:** nessun errore personalizzato indicato.
+**Errori:** nessun errore personalizzato; messaggi di `require`: `"Firma non valida"`, `"Invio fallito"`.
 
 ### Fabbrica del Buono
 
-Regole comuni della sezione 3. Costruttore `(gauntlet, firmatario, destinatario, importo, firma)`. `creaIstanza` crea `BuonoFirmato{value: 0.001 ether}(firmatario)` e chiama `riscatta(destinatario, 0.0001 ether, firma)` una volta; `verifica` = saldo dell'istanza uguale a 0; nome "Il Buono firmato".
+Regole comuni della sezione 3. Costruttore `(gauntlet, firmatario, destinatario, importo, firma)`. `creaIstanza` crea `BuonoFirmato{value: 0.001 ether}(firmatario)` e chiama `riscatta(destinatario, importo, firma)` una volta, con l'`importo` passato al costruttore, che il deploy imposta a 0.0001 ether; `verifica` = saldo dell'istanza uguale a 0; nome "Il Buono firmato".
+
+| Firma | Chi può chiamarla | Cosa fa |
+|---|---|---|
+| `firmatario() view returns (address)` | chiunque | Indirizzo che ha firmato il buono. |
+| `destinatario() view returns (address)` | chiunque | Chi riceve gli ETH del buono. |
+| `importo() view returns (uint256)` | chiunque | Importo del buono in wei. |
 
 ### Soluzione: scripts/laboratorio/riusa-firma.ts
 
