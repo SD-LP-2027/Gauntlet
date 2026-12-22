@@ -56,7 +56,7 @@ vincitore = msg.sender;
 
 Lo studente trova la parola e invia `rispondi(parola)`. La parola però viaggia in chiaro nella transazione in attesa. Il bot la legge, invia la stessa `rispondi(parola)` con una commissione più alta e viene incluso prima: diventa lui il vincitore. Quando la transazione dello studente viene eseguita, fa revert con `TagliaGiaVinta`.
 
-Il bot non deve nemmeno sapere cosa sta facendo: gli basta simulare la transazione altrui, vedere che rende e copiarla. Il bot vero è della Issue9; qui si descrive solo il concetto. Nei test, `TagliaGiaVinta` per il secondo che risponde giusto è proprio l'esito che lo studente vedrebbe dopo il furto.
+Il bot non deve nemmeno sapere cosa sta facendo: gli basta simulare la transazione altrui, vedere che rende e copiarla. Il bot vero e la demo sono descritti in [docs/demo-taglia.md](../demo-taglia.md). Nei test, `TagliaGiaVinta` per il secondo che risponde giusto è proprio l'esito che lo studente vedrebbe dopo il furto.
 
 ## La correzione: commit-reveal in TagliaSicura
 
