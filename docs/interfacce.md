@@ -44,8 +44,8 @@ mapping(address studente => uint256) public punteggio;
 | Firma | Chi può chiamarla | Cosa fa |
 |---|---|---|
 | `constructor(Attestato attestato_)` | chi fa il deploy | Salva l'Attestato; dà `DEFAULT_ADMIN_ROLE` e `DOCENTE` a `msg.sender`. |
-| `registraLivello(ILivello fabbrica) external returns (uint256 idLivello)` | solo `DOCENTE` (`onlyRole`) | Aggiunge una fabbrica a `livelli`; l'id è l'indice. |
-| `impostaAttivo(uint256 idLivello, bool attivo) external` | solo `DOCENTE` (`onlyRole`) | Attiva o disattiva un livello. |
+| `registraLivello(ILivello fabbrica) external returns (uint256 idLivello)` | solo `DOCENTE` (`onlyRole`) | Aggiunge una fabbrica a `livelli`; l'id è l'indice. Il livello parte già attivo. |
+| `impostaAttivo(uint256 idLivello, bool attivo) external` | solo `DOCENTE` (`onlyRole`) | Attiva o disattiva un livello; `LivelloInesistente` se l'id non esiste. |
 | `creaIstanza(uint256 idLivello) external payable returns (address)` | chiunque, se non in pausa (`whenNotPaused`, `nonReentrant`) | Crea un'istanza del livello per `msg.sender` tramite la fabbrica. |
 | `consegna(address istanza) external returns (bool risolta)` | chiunque, se non in pausa (`whenNotPaused`, `nonReentrant`); deve essere lo studente dell'istanza | Chiede alla fabbrica se l'istanza è risolta; se sì assegna punti e attestato. |
 | `pausa() external` | solo `DOCENTE` (`onlyRole`) | Mette in pausa `creaIstanza` e `consegna`. |
