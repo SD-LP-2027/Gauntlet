@@ -436,6 +436,36 @@ Il blocco è irreversibile se il saldo supera `OBIETTIVO`, perché nessuna funzi
 
 `uint256 public totaleVersato`; `versa` aggiorna `totaleVersato`; `rompi` richiede `totaleVersato >= OBIETTIVO`; eventuale eccedenza recuperabile.
 
+| Firma | Chi può chiamarla | Cosa fa |
+|---|---|---|
+| `constructor(address beneficiario_) payable` | chi fa il deploy | Salva il beneficiario; `totaleVersato = msg.value`. |
+| `versa() external payable` | chiunque, con `msg.value == QUOTA` (altrimenti `QuotaErrata`) | Se `totaleVersato >= OBIETTIVO`, `SalvadanaioPieno`; altrimenti aggiorna `totaleVersato` ed emette `Versamento`. |
+| `rompi() external` | chiunque | Se `totaleVersato < OBIETTIVO`, `ObiettivoNonRaggiunto`; altrimenti azzera `totaleVersato`, emette `Rottura` e invia al beneficiario solo l'importo contabilizzato (se l'invio non riesce, `InvioFallito`). |
+| `recuperaEccedenza() external` | solo il beneficiario (altrimenti `SoloBeneficiario`) | Calcola `address(this).balance - totaleVersato`; se è 0, `NessunaEccedenza`; altrimenti emette `EccedenzaRecuperata` e la invia (se l'invio non riesce, `InvioFallito`). |
+| `QUOTA() view returns (uint256)` | chiunque | 0.0001 ether. |
+| `OBIETTIVO() view returns (uint256)` | chiunque | 0.002 ether. |
+| `beneficiario() view returns (address)` | chiunque | Chi riceve il contenuto e l'eventuale eccedenza. |
+| `totaleVersato() view returns (uint256)` | chiunque | ETH contabilizzati; gli ETH forzati non lo cambiano. |
+
+**Eventi:**
+
+```solidity
+event Versamento(address indexed chi, uint256 importo);
+event Rottura(address indexed beneficiario, uint256 importo);
+event EccedenzaRecuperata(address indexed beneficiario, uint256 importo);
+```
+
+**Errori:**
+
+```solidity
+error QuotaErrata();
+error SalvadanaioPieno();
+error ObiettivoNonRaggiunto();
+error SoloBeneficiario();
+error NessunaEccedenza();
+error InvioFallito();
+```
+
 ---
 
 ## 8. Cassaforte, TagliaIngenua e TagliaSicura (Issue8)

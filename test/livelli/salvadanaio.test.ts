@@ -145,4 +145,75 @@ describe("Livello 4 - Il Salvadanaio", function () {
       expect(await ethers.provider.getBalance(indirizzo)).to.equal(COSTO_ISTANZA + 1n);
     });
   });
+
+  describe("SalvadanaioCorretto", function () {
+    // Stessa situazione del livello: 10 quote e lo studente come beneficiario.
+    async function correttoFixture() {
+      const [, studente, altro] = await ethers.getSigners();
+      const corretto = await ethers.deployContract("SalvadanaioCorretto", [studente.address], {
+        value: COSTO_ISTANZA,
+      });
+      const indirizzo = await corretto.getAddress();
+      return { corretto, indirizzo, studente, altro };
+    }
+
+    // Il Forzatore attacca subito, poi il salvadanaio viene riempito e rotto lo stesso.
+    async function rottoDopoAttaccoFixture() {
+      const dati = await correttoFixture();
+      const { corretto, indirizzo } = dati;
+      await forza(indirizzo);
+      const totaleDopoAttacco = await corretto.totaleVersato();
+      for (let i = 0; i < 10; i++) {
+        await corretto.versa({ value: QUOTA });
+      }
+      const rottura = await corretto.rompi();
+      return { ...dati, totaleDopoAttacco, rottura };
+    }
+
+    it("dopo lo stesso attacco 10 versamenti riescono e rompi paga esattamente 0.002 ether", async function () {
+      const { corretto, studente, totaleDopoAttacco, rottura } =
+        await networkHelpers.loadFixture(rottoDopoAttaccoFixture);
+
+      expect(totaleDopoAttacco).to.equal(COSTO_ISTANZA);
+      await expect(rottura).to.emit(corretto, "Rottura").withArgs(studente.address, OBIETTIVO);
+      await expect(rottura).to.changeEtherBalances(ethers, [studente, corretto], [OBIETTIVO, -OBIETTIVO]);
+      expect(await corretto.totaleVersato()).to.equal(0n);
+    });
+
+    it("solo il beneficiario recupera il wei rimasto, e una volta sola", async function () {
+      const { corretto, indirizzo, studente, altro } =
+        await networkHelpers.loadFixture(rottoDopoAttaccoFixture);
+      expect(await ethers.provider.getBalance(indirizzo)).to.equal(1n);
+
+      await expect(corretto.connect(altro).recuperaEccedenza()).to.be.revertedWithCustomError(
+        corretto,
+        "SoloBeneficiario",
+      );
+
+      const recupero = await corretto.connect(studente).recuperaEccedenza();
+      await expect(recupero).to.emit(corretto, "EccedenzaRecuperata").withArgs(studente.address, 1n);
+      await expect(recupero).to.changeEtherBalances(ethers, [studente, corretto], [1n, -1n]);
+
+      await expect(corretto.connect(studente).recuperaEccedenza()).to.be.revertedWithCustomError(
+        corretto,
+        "NessunaEccedenza",
+      );
+    });
+
+    it("versa e rompi rispettano quota e obiettivo", async function () {
+      const { corretto, altro } = await networkHelpers.loadFixture(correttoFixture);
+
+      for (const value of [0n, QUOTA - 1n, QUOTA + 1n]) {
+        await expect(corretto.versa({ value })).to.be.revertedWithCustomError(corretto, "QuotaErrata");
+      }
+      await expect(corretto.rompi()).to.be.revertedWithCustomError(corretto, "ObiettivoNonRaggiunto");
+
+      for (let i = 0; i < 10; i++) {
+        await expect(corretto.connect(altro).versa({ value: QUOTA }))
+          .to.emit(corretto, "Versamento")
+          .withArgs(altro.address, QUOTA);
+      }
+      await expect(corretto.versa({ value: QUOTA })).to.be.revertedWithCustomError(corretto, "SalvadanaioPieno");
+    });
+  });
 });
