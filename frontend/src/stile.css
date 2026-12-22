@@ -1,0 +1,103 @@
+/* Stile semplice e leggibile del frontend di Gauntlet (niente grafica curata). */
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2328;
+  background: #f6f8fa;
+}
+
+button {
+  font: inherit;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+/* Barra in alto: titolo, menu, indirizzo e pulsante Esci. */
+.intestazione {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  background: #24292f;
+  color: #ffffff;
+}
+
+.intestazione h1 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.menu {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* La voce della pagina attuale è evidenziata. */
+.menu button.attiva {
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.utente {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Indirizzi e hash sono lunghi: vanno a capo dove serve. */
+.indirizzo,
+.hash {
+  font-family: monospace;
+  word-break: break-all;
+}
+
+/* Contenuto della pagina, centrato. */
+.contenuto {
+  max-width: 50rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.nota {
+  color: #57606a;
+  font-size: 0.9rem;
+}
+
+/* Messaggi di errore (anche quello della rete sbagliata). */
+.errore {
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #cf222e;
+  border-radius: 4px;
+  background: #ffebe9;
+  color: #82071e;
+}
+
+/* I tre stati del componente StatoTransazione. */
+.transazione {
+  margin-top: 0.6rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+}
+
+.transazione-attesa {
+  background: #fff8c5;
+  color: #4d2d00;
+}
+
+.transazione-confermata {
+  background: #dafbe1;
+  color: #116329;
+}
+
+.transazione-errore {
+  background: #ffebe9;
+  color: #82071e;
+}
