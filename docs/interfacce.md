@@ -424,7 +424,9 @@ function rompi() external {
 
 ### Fabbrica del Salvadanaio
 
-Regole comuni della sezione 3. `creaIstanza` esegue `new Salvadanaio{value: msg.value}(studente)`; `verifica` = `bal % QUOTA != 0 || bal > OBIETTIVO` (il salvadanaio non potrà mai essere rotto); nome "Il Salvadanaio".
+Regole comuni della sezione 3. `creaIstanza` esegue `new Salvadanaio{value: msg.value}(studente)`; `verifica` = `bal % QUOTA != 0 || bal > OBIETTIVO` (con le sole funzioni del contratto il salvadanaio non potrà mai essere rotto); nome "Il Salvadanaio".
+
+Il blocco è irreversibile se il saldo supera `OBIETTIVO`, perché nessuna funzione può farlo scendere. Se è ancora sotto l'obiettivo, `versa` non può ripararlo, ma qualcuno potrebbe forzare altri ETH fino a riportarlo a un multiplo esatto di `QUOTA` (dopo 1 wei ne bastano `QUOTA - 1`).
 
 ### Soluzione: Forzatore
 
