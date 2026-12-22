@@ -91,4 +91,40 @@ describe("Livello 1 - Il Caveau", function () {
       }
     });
   });
+
+  describe("CaveauCorretto", function () {
+    // Stessa situazione del livello: 0.001 ether depositati da un altro utente e lo stesso ladro.
+    async function correttoFixture() {
+      const [vittima, studente] = await ethers.getSigners();
+      const corretto = await ethers.deployContract("CaveauCorretto");
+      const indirizzo = await corretto.getAddress();
+      await corretto.connect(vittima).deposita({ value: COSTO_ISTANZA });
+      const ladro = await ethers.deployContract("LadroCaveau", [indirizzo], studente);
+      return { corretto, indirizzo, ladro, studente };
+    }
+
+    it("lo stesso attacco fa revert con InvioFallito e il saldo resta 0.001 ether", async function () {
+      const { corretto, indirizzo, ladro } = await networkHelpers.loadFixture(correttoFixture);
+
+      // La call assorbe l'errore del ReentrancyGuard: fuori arriva solo InvioFallito.
+      await expect(ladro.attacca({ value: DEPOSITO })).to.be.revertedWithCustomError(corretto, "InvioFallito");
+      expect(await ethers.provider.getBalance(indirizzo)).to.equal(COSTO_ISTANZA);
+      expect(await corretto.saldi(await ladro.getAddress())).to.equal(0n);
+    });
+
+    it("un utente onesto preleva il suo saldo, ma una seconda volta riceve NienteDaPrelevare", async function () {
+      const { corretto, indirizzo, studente } = await networkHelpers.loadFixture(correttoFixture);
+      const daStudente = corretto.connect(studente);
+
+      await expect(daStudente.deposita({ value: DEPOSITO }))
+        .to.emit(corretto, "Deposito")
+        .withArgs(studente.address, DEPOSITO);
+      const prelievo = await daStudente.preleva();
+      await expect(prelievo).to.emit(corretto, "Prelievo").withArgs(studente.address, DEPOSITO);
+      await expect(prelievo).to.changeEtherBalances(ethers, [studente, corretto], [DEPOSITO, -DEPOSITO]);
+
+      await expect(daStudente.preleva()).to.be.revertedWithCustomError(corretto, "NienteDaPrelevare");
+      expect(await ethers.provider.getBalance(indirizzo)).to.equal(COSTO_ISTANZA);
+    });
+  });
 });
