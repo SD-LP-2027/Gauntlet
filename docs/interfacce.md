@@ -383,10 +383,26 @@ Esporta `riusaFirma(ethers, indirizzo)`: legge l'evento `BuonoRiscattato` e, con
 
 ### Correzione: BuonoCorretto
 
+`contract BuonoCorretto is EIP712`.
+
 - `EIP712("Gauntlet Buoni", "1")`.
 - `struct Buono { address destinatario; uint256 importo; uint256 nonce; uint256 scadenza; }`
 - `ECDSA.recover(_hashTypedDataV4(...), firma)`.
 - `mapping(bytes32 => bool) usati`.
+
+| Firma | Chi può chiamarla | Cosa fa |
+|---|---|---|
+| `constructor(address firmatario_) payable` | chi fa il deploy | Salva il firmatario; `msg.value` è il fondo dei buoni. |
+| `riscatta(Buono calldata buono, bytes calldata firma) external` | chiunque abbia un buono firmato dal firmatario | Controlla scadenza, firma e riuso, segna il digest come usato e paga `importo` a `destinatario`. |
+| `TIPO_BUONO() view returns (bytes32)` | chiunque | Hash EIP-712 del tipo `Buono`. |
+| `firmatario() view returns (address)` | chiunque | Indirizzo che firma i buoni. |
+| `usati(bytes32 digest) view returns (bool)` | chiunque | true se il buono con quel digest è già stato riscattato. |
+
+**Eventi:**
+
+```solidity
+event BuonoRiscattato(address indexed destinatario, uint256 importo, bytes firma);
+```
 
 **Errori:**
 
@@ -394,7 +410,10 @@ Esporta `riusaFirma(ethers, indirizzo)`: legge l'evento `BuonoRiscattato` e, con
 error BuonoGiaUsato();
 error BuonoScaduto();
 error FirmaNonValida();
+error InvioFallito();
 ```
+
+La firma malleabile (`s` alto) viene respinta prima, da `ECDSA` di OpenZeppelin, con `ECDSAInvalidSignatureS(bytes32 s)`.
 
 ---
 

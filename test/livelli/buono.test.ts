@@ -146,4 +146,92 @@ describe("Livello 3 - Il Buono firmato", function () {
       }
     });
   });
+
+  describe("BuonoCorretto", function () {
+    type Buono = { destinatario: string; importo: bigint; nonce: bigint; scadenza: bigint };
+    const tipi = {
+      Buono: [
+        { name: "destinatario", type: "address" },
+        { name: "importo", type: "uint256" },
+        { name: "nonce", type: "uint256" },
+        { name: "scadenza", type: "uint256" },
+      ],
+    };
+
+    async function correttoFixture() {
+      const account = await ethers.getSigners();
+      const [docente, studente] = account;
+      const destinatario = account[8];
+      const { chainId } = await ethers.provider.getNetwork();
+
+      async function nuovoCorretto() {
+        return ethers.deployContract("BuonoCorretto", [docente.address], { value: COSTO_ISTANZA });
+      }
+      // Il docente firma il buono per il contratto indicato: il suo indirizzo è nel dominio.
+      async function firmaPer(contratto: string, daFirmare: Buono) {
+        const dominio = { name: "Gauntlet Buoni", version: "1", chainId, verifyingContract: contratto };
+        return docente.signTypedData(dominio, tipi, daFirmare);
+      }
+
+      const corretto = (await nuovoCorretto()).connect(studente);
+      const scadenza = BigInt(await networkHelpers.time.latest()) + 3600n;
+      const buono: Buono = { destinatario: destinatario.address, importo: IMPORTO, nonce: 0n, scadenza };
+      const firma = await firmaPer(await corretto.getAddress(), buono);
+      return { corretto, destinatario, buono, firma, nuovoCorretto, firmaPer };
+    }
+
+    it("il primo riscatto paga il destinatario, il secondo fa revert con BuonoGiaUsato", async function () {
+      const { corretto, destinatario, buono, firma } = await networkHelpers.loadFixture(correttoFixture);
+
+      const riscatto = await corretto.riscatta(buono, firma);
+      await expect(riscatto)
+        .to.emit(corretto, "BuonoRiscattato")
+        .withArgs(destinatario.address, IMPORTO, firma);
+      await expect(riscatto).to.changeEtherBalances(ethers, [corretto, destinatario], [-IMPORTO, IMPORTO]);
+
+      await expect(corretto.riscatta(buono, firma)).to.be.revertedWithCustomError(corretto, "BuonoGiaUsato");
+      expect(await ethers.provider.getBalance(await corretto.getAddress())).to.equal(SALDO_INIZIALE);
+    });
+
+    it("la firma fatta per un altro BuonoCorretto fa revert con FirmaNonValida", async function () {
+      const { corretto, buono, nuovoCorretto, firmaPer } = await networkHelpers.loadFixture(correttoFixture);
+      const altro = await nuovoCorretto();
+      const firmaAltro = await firmaPer(await altro.getAddress(), buono);
+
+      await expect(corretto.riscatta(buono, firmaAltro)).to.be.revertedWithCustomError(corretto, "FirmaNonValida");
+      // Sul contratto per cui è stata fatta, la stessa firma è valida.
+      await expect(altro.riscatta(buono, firmaAltro)).to.emit(altro, "BuonoRiscattato");
+    });
+
+    it("la firma malleabile fa revert con ECDSAInvalidSignatureS", async function () {
+      const { corretto, buono, firma } = await networkHelpers.loadFixture(correttoFixture);
+
+      await expect(corretto.riscatta(buono, rendiMalleabile(firma))).to.be.revertedWithCustomError(
+        corretto,
+        "ECDSAInvalidSignatureS",
+      );
+    });
+
+    it("un buono scaduto fa revert con BuonoScaduto", async function () {
+      const { corretto, buono, firma } = await networkHelpers.loadFixture(correttoFixture);
+      await networkHelpers.time.increaseTo(buono.scadenza + 1n);
+
+      await expect(corretto.riscatta(buono, firma)).to.be.revertedWithCustomError(corretto, "BuonoScaduto");
+    });
+
+    it("due buoni uguali ma con nonce diverso si riscattano entrambi", async function () {
+      const { corretto, destinatario, buono, firma, firmaPer } =
+        await networkHelpers.loadFixture(correttoFixture);
+      const secondo = { ...buono, nonce: 1n };
+      const secondaFirma = await firmaPer(await corretto.getAddress(), secondo);
+
+      for (const [b, f] of [[buono, firma], [secondo, secondaFirma]] as const) {
+        await expect(corretto.riscatta(b, f)).to.changeEtherBalances(
+          ethers,
+          [corretto, destinatario],
+          [-IMPORTO, IMPORTO],
+        );
+      }
+    });
+  });
 });
