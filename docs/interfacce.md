@@ -223,12 +223,38 @@ Regole comuni della sezione 3. `creaIstanza` crea il Caveau e chiama `deposita{v
 
 | Firma | Chi può chiamarla | Cosa fa |
 |---|---|---|
+| `constructor(Caveau caveau_)` | chi fa il deploy | Salva il Caveau da attaccare. |
 | `attacca() payable` | lo studente | Deposita 0.0001 ether e chiama `preleva`. |
 | `receive()` | il Caveau (quando invia ETH) | Richiama `preleva` finché `address(caveau).balance >= 0.0001 ether`. |
+| `DEPOSITO() view returns (uint256)` | chiunque | 0.0001 ether. |
+| `caveau() view returns (Caveau)` | chiunque | Indirizzo del Caveau da attaccare. |
+
+Il bottino resta nel contratto: non c'è una funzione per ritirarlo.
+
+**Errori:**
+
+```solidity
+error ImportoErrato();                                  // in attacca, se msg.value != DEPOSITO
+```
 
 ### Correzione: CaveauCorretto
 
-Azzera il saldo prima dell'invio + `nonReentrant`.
+`contract CaveauCorretto is ReentrancyGuard`. Azzera il saldo prima dell'invio + `nonReentrant`.
+
+| Firma | Chi può chiamarla | Cosa fa |
+|---|---|---|
+| `deposita() external payable` | chiunque | Aggiunge `msg.value` a `saldi[msg.sender]`. |
+| `preleva() external` | chiunque abbia un saldo (`nonReentrant`) | Azzera il saldo di `msg.sender`, poi glielo invia. |
+| `saldi(address) view returns (uint256)` | chiunque | Saldo depositato da un indirizzo. |
+
+**Eventi:** gli stessi del Caveau, `Deposito` e `Prelievo`.
+
+**Errori:**
+
+```solidity
+error NienteDaPrelevare();
+error InvioFallito();
+```
 
 ---
 
