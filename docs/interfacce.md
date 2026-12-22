@@ -379,7 +379,7 @@ Regole comuni della sezione 3. Costruttore `(gauntlet, firmatario, destinatario,
 
 ### Soluzione: scripts/laboratorio/riusa-firma.ts
 
-Legge l'evento `BuonoRiscattato` e richiama `riscatta` con la stessa firma 9 volte.
+Esporta `riusaFirma(ethers, indirizzo)`: legge l'evento `BuonoRiscattato` e, con l'account n. 1, richiama `riscatta` con la stessa firma finché il saldo dell'istanza non basta più (9 volte). Restituisce il numero di riusi.
 
 ### Correzione: BuonoCorretto
 
