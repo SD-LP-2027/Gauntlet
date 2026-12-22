@@ -512,7 +512,7 @@ error InvioFallito();
 |---|---|---|
 | `constructor(Cassaforte c) payable` | chi fa il deploy | Collega la Cassaforte; `msg.value` è il premio. |
 | `rispondi(bytes32 parola) external` | chiunque | Se la parola è giusta e la taglia non è già vinta, `msg.sender` diventa vincitore. **VULNERABILITÀ INTENZIONALE: front-running**. |
-| `ritira() external` | chiunque abbia qualcosa da ritirare (`nonReentrant`) | Invia a `msg.sender` il suo `daRitirare`. |
+| `ritira() external` | chiunque abbia qualcosa da ritirare (`nonReentrant`) | Invia a `msg.sender` il suo `daRitirare`; fa revert con `InvioFallito` se l'invio non riesce. |
 | `cassaforte() view returns (Cassaforte)` | chiunque | Indirizzo della Cassaforte. |
 | `vincitore() view returns (address)` | chiunque | Vincitore della taglia (0 se nessuno). |
 | `daRitirare(address) view returns (uint256)` | chiunque | Importo che un indirizzo può ritirare. |
@@ -529,6 +529,7 @@ event TagliaVinta(address indexed vincitore, uint256 premio);
 error TagliaGiaVinta();
 error RispostaSbagliata();
 error NienteDaRitirare();
+error InvioFallito();
 ```
 
 ### TagliaSicura (commit-reveal)
@@ -544,7 +545,7 @@ struct Impegno { bytes32 hash; uint256 blocco; }
 | `constructor(Cassaforte c) payable` | chi fa il deploy | Collega la Cassaforte; `msg.value` è il premio. |
 | `impegna(bytes32 hashImpegno) external` | chiunque | Registra l'impegno di `msg.sender` con il blocco attuale; sovrascrive un impegno precedente. |
 | `rivela(bytes32 parola, bytes32 sale) external` | chi ha un impegno (vedi regole sotto) | Controlla l'impegno e la parola; se tutto torna, `msg.sender` vince. |
-| `ritira() external` | chiunque abbia qualcosa da ritirare (`nonReentrant`) | Invia a `msg.sender` il suo `daRitirare`. |
+| `ritira() external` | chiunque abbia qualcosa da ritirare (`nonReentrant`) | Invia a `msg.sender` il suo `daRitirare`; fa revert con `InvioFallito` se l'invio non riesce. |
 | `cassaforte() view returns (Cassaforte)` | chiunque | Indirizzo della Cassaforte. |
 | `vincitore() view returns (address)` | chiunque | Vincitore della taglia (0 se nessuno). |
 | `impegni(address) view returns (bytes32 hash, uint256 blocco)` | chiunque | Impegno registrato da un indirizzo. |
@@ -575,6 +576,7 @@ error ImpegnoNonValido();
 error RivelazioneTroppoPresto();
 error RispostaSbagliata();
 error NienteDaRitirare();
+error InvioFallito();
 ```
 
 ---
