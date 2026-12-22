@@ -449,7 +449,9 @@ function rompi() external {
 
 ### Fabbrica del Salvadanaio
 
-Regole comuni della sezione 3. `creaIstanza` esegue `new Salvadanaio{value: msg.value}(studente)`; `verifica` = `bal % QUOTA != 0 || bal > OBIETTIVO` (il salvadanaio non potrà mai essere rotto); nome "Il Salvadanaio".
+Regole comuni della sezione 3. `creaIstanza` esegue `new Salvadanaio{value: msg.value}(studente)`; `verifica` = `bal % QUOTA != 0 || bal > OBIETTIVO` (con le sole funzioni del contratto il salvadanaio non potrà mai essere rotto); nome "Il Salvadanaio".
+
+Il blocco è irreversibile se il saldo supera `OBIETTIVO`, perché nessuna funzione può farlo scendere. Se è ancora sotto l'obiettivo, `versa` non può ripararlo, ma qualcuno potrebbe forzare altri ETH fino a riportarlo a un multiplo esatto di `QUOTA` (dopo 1 wei ne bastano `QUOTA - 1`).
 
 ### Soluzione: Forzatore
 
@@ -458,6 +460,36 @@ Regole comuni della sezione 3. `creaIstanza` esegue `new Salvadanaio{value: msg.
 ### Correzione: SalvadanaioCorretto
 
 `uint256 public totaleVersato`; `versa` aggiorna `totaleVersato`; `rompi` richiede `totaleVersato >= OBIETTIVO`; eventuale eccedenza recuperabile.
+
+| Firma | Chi può chiamarla | Cosa fa |
+|---|---|---|
+| `constructor(address beneficiario_) payable` | chi fa il deploy | Salva il beneficiario; `totaleVersato = msg.value`. |
+| `versa() external payable` | chiunque, con `msg.value == QUOTA` (altrimenti `QuotaErrata`) | Se `totaleVersato >= OBIETTIVO`, `SalvadanaioPieno`; altrimenti aggiorna `totaleVersato` ed emette `Versamento`. |
+| `rompi() external` | chiunque | Se `totaleVersato < OBIETTIVO`, `ObiettivoNonRaggiunto`; altrimenti azzera `totaleVersato`, emette `Rottura` e invia al beneficiario solo l'importo contabilizzato (se l'invio non riesce, `InvioFallito`). |
+| `recuperaEccedenza() external` | solo il beneficiario (altrimenti `SoloBeneficiario`) | Calcola `address(this).balance - totaleVersato`; se è 0, `NessunaEccedenza`; altrimenti emette `EccedenzaRecuperata` e la invia (se l'invio non riesce, `InvioFallito`). |
+| `QUOTA() view returns (uint256)` | chiunque | 0.0001 ether. |
+| `OBIETTIVO() view returns (uint256)` | chiunque | 0.002 ether. |
+| `beneficiario() view returns (address)` | chiunque | Chi riceve il contenuto e l'eventuale eccedenza. |
+| `totaleVersato() view returns (uint256)` | chiunque | ETH contabilizzati; gli ETH forzati non lo cambiano. |
+
+**Eventi:**
+
+```solidity
+event Versamento(address indexed chi, uint256 importo);
+event Rottura(address indexed beneficiario, uint256 importo);
+event EccedenzaRecuperata(address indexed beneficiario, uint256 importo);
+```
+
+**Errori:**
+
+```solidity
+error QuotaErrata();
+error SalvadanaioPieno();
+error ObiettivoNonRaggiunto();
+error SoloBeneficiario();
+error NessunaEccedenza();
+error InvioFallito();
+```
 
 ---
 
