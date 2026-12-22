@@ -639,6 +639,11 @@ error ImportoErrato();
 }
 ```
 
+- I file sono generati da `npm run deploy:local` e non si modificano a mano. `deployments/localhost.json` e `frontend/src/contratti/indirizzi.json` hanno lo stesso contenuto, nel formato qui sopra.
+- `frontend/src/contratti/abi/<NomeContratto>.json` contiene solo l'array dell'ABI. I contratti sono nove: `Gauntlet`, `Attestato`, `FabbricaCaveau`, `FabbricaLotteria`, `FabbricaBuono`, `FabbricaSalvadanaio`, `Cassaforte`, `TagliaIngenua`, `TagliaSicura`.
+- Gli indirizzi nel repository valgono per un nodo appena avviato, su cui il deploy è la prima operazione.
+- `deployContratti(ethers)` in `scripts/deploy-contratti.ts` è la funzione da riusare negli altri script.
+
 ## 11. Account Hardhat usati (convenzione)
 
 | Account | Ruolo |
