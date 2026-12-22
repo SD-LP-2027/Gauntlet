@@ -30,7 +30,30 @@ export function creaApp({ origine, docente, fileRegistro = FILE_REGISTRO_PREDEFI
 
   app.use(creaRegistro({ fileRegistro, docente, richiediLogin: auth.richiediLogin }));
 
+  app.use(gestisciErrore);
+
   return app;
+}
+
+/**
+ * Gestore degli errori: è l'ultimo middleware e Express lo riconosce perché
+ * ha 4 parametri. Sostituisce quello predefinito di Express, che stamperebbe
+ * l'errore con console.error: qui non si stampa niente, così nei log non può
+ * finire nessun dato del registro. Il messaggio è generico e non riporta il
+ * testo dell'errore.
+ *
+ * Risposte: 400 se il corpo non è JSON valido · lo stesso stato per gli altri
+ * errori 4xx · 500 per tutto il resto (per esempio il file del registro rovinato).
+ */
+function gestisciErrore(errore, req, res, next) {
+  if (errore.type === "entity.parse.failed") {
+    return res.status(400).json({ errore: "Il corpo della richiesta non è JSON valido." });
+  }
+  const stato = errore.status;
+  if (Number.isInteger(stato) && stato >= 400 && stato < 500) {
+    return res.status(stato).json({ errore: "Richiesta non valida." });
+  }
+  res.status(500).json({ errore: "Errore interno del server." });
 }
 
 // Avvio del server solo quando il file è lanciato direttamente (npm start),
@@ -39,6 +62,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const fileEnv = fileURLToPath(new URL("./.env", import.meta.url));
   if (existsSync(fileEnv)) {
     process.loadEnvFile(fileEnv);
+  }
+
+  if (!process.env.PORTA || !process.env.ORIGINE_FRONTEND) {
+    console.error(
+      "Configurazione mancante: servono PORTA e ORIGINE_FRONTEND. Copia backend/.env.example in backend/.env e riprova.",
+    );
+    process.exit(1);
   }
 
   const porta = Number(process.env.PORTA);
