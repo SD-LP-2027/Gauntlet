@@ -1,8 +1,8 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import request from "supertest";
 import { Wallet } from "ethers";
 import { creaApp } from "../server.js";
@@ -200,5 +200,24 @@ describe("Registro delle matricole", () => {
       { indirizzo: alice.address, matricola: "1111111111" },
       { indirizzo: bob.address, matricola: "2222222222" },
     ]);
+  });
+
+  test("file del registro rovinato: 500 con messaggio generico e niente console.error", async (t) => {
+    let adesso = Date.parse("2027-01-05T10:00:00.000Z");
+    const fileRegistro = await registroTemporaneo(t);
+    await mkdir(dirname(fileRegistro), { recursive: true });
+    await writeFile(fileRegistro, '{"0xRovinato": "1234567890"');
+    const app = creaApp({ origine: ORIGINE, fileRegistro, ora: () => adesso });
+    const studente = Wallet.createRandom();
+    const token = await accedi(app, studente);
+    const erroreConsole = t.mock.method(console, "error");
+
+    const risposta = await request(app).get("/api/registro/me").set("Authorization", `Bearer ${token}`);
+
+    assert.equal(risposta.status, 500);
+    assert.deepEqual(risposta.body, { errore: "Errore interno del server." });
+    // Express stamperebbe l'errore con setImmediate, dopo la risposta: si aspetta un giro prima di contare.
+    await new Promise((risolvi) => setImmediate(risolvi));
+    assert.equal(erroreConsole.mock.callCount(), 0);
   });
 });

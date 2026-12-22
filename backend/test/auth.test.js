@@ -162,4 +162,21 @@ describe("POST /api/auth/verifica", () => {
     const senzaCorpo = await request(app).post("/api/auth/verifica");
     assert.equal(senzaCorpo.status, 400);
   });
+
+  test("corpo che non è JSON valido: 400 con messaggio generico e niente console.error", async (t) => {
+    let adesso = Date.parse("2027-01-05T10:00:00.000Z");
+    const app = creaApp({ origine: ORIGINE, ora: () => adesso });
+    const erroreConsole = t.mock.method(console, "error");
+
+    const risposta = await request(app)
+      .post("/api/auth/verifica")
+      .set("Content-Type", "application/json")
+      .send("{non è json");
+
+    assert.equal(risposta.status, 400);
+    assert.deepEqual(risposta.body, { errore: "Il corpo della richiesta non è JSON valido." });
+    // Express stamperebbe l'errore con setImmediate, dopo la risposta: si aspetta un giro prima di contare.
+    await new Promise((risolvi) => setImmediate(risolvi));
+    assert.equal(erroreConsole.mock.callCount(), 0);
+  });
 });
