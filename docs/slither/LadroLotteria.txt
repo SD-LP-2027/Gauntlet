@@ -1,0 +1,28 @@
+INFO:Detectors:
+Detector: arbitrary-send-eth
+Lotteria.gioca(uint256) (contracts/livelli/lotteria/Lotteria.sol#25-34) sends eth to arbitrary user
+	Dangerous calls:
+	- (ok,None) = msg.sender.call{value: address(this).balance}() (contracts/livelli/lotteria/Lotteria.sol#31)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#functions-that-send-ether-to-arbitrary-destinations
+INFO:Detectors:
+Detector: weak-prng
+LadroLotteria.attacca(Lotteria) (contracts/laboratorio/lotteria/LadroLotteria.sol#16-21) uses a weak PRNG: "estratto = uint256(keccak256(bytes)(abi.encodePacked(blockhash(uint256)(block.number - 1),block.timestamp,address(this)))) % 100 (contracts/laboratorio/lotteria/LadroLotteria.sol#18-19)" 
+Lotteria.gioca(uint256) (contracts/livelli/lotteria/Lotteria.sol#25-34) uses a weak PRNG: "estratto = uint256(keccak256(bytes)(abi.encodePacked(blockhash(uint256)(block.number - 1),block.timestamp,msg.sender))) % 100 (contracts/livelli/lotteria/Lotteria.sol#27-28)" 
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#weak-PRNG
+INFO:Detectors:
+Detector: incorrect-equality
+Lotteria.gioca(uint256) (contracts/livelli/lotteria/Lotteria.sol#25-34) uses a dangerous strict equality:
+	- numero == estratto (contracts/livelli/lotteria/Lotteria.sol#30)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+INFO:Detectors:
+Detector: timestamp
+Lotteria.gioca(uint256) (contracts/livelli/lotteria/Lotteria.sol#25-34) uses timestamp for comparisons
+	Dangerous comparisons:
+	- numero == estratto (contracts/livelli/lotteria/Lotteria.sol#30)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in Lotteria.gioca(uint256) (contracts/livelli/lotteria/Lotteria.sol#25-34):
+	- (ok,None) = msg.sender.call{value: address(this).balance}() (contracts/livelli/lotteria/Lotteria.sol#31)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Slither:contracts/laboratorio/lotteria/LadroLotteria.sol analyzed (2 contracts with 102 detectors), 6 result(s) found

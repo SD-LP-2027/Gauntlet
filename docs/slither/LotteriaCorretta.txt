@@ -1,0 +1,6 @@
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in LotteriaCorretta.riscuoti() (contracts/laboratorio/lotteria/LotteriaCorretta.sol#64-91):
+	- (ok,None) = msg.sender.call{value: address(this).balance}() (contracts/laboratorio/lotteria/LotteriaCorretta.sol#88)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Slither:contracts/laboratorio/lotteria/LotteriaCorretta.sol analyzed (1 contracts with 102 detectors), 1 result(s) found

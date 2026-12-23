@@ -1,0 +1,10 @@
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in TagliaIngenua.ritira() (contracts/taglia/TagliaIngenua.sol#66-78):
+	- (ok,None) = msg.sender.call{value: importo}() (contracts/taglia/TagliaIngenua.sol#76)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Detectors:
+Detector: immutable-states
+Cassaforte.parolaSegreta (contracts/taglia/Cassaforte.sol#13) should be immutable 
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#state-variables-that-could-be-declared-immutable
+INFO:Slither:contracts/taglia/TagliaIngenua.sol analyzed (4 contracts with 102 detectors), 2 result(s) found

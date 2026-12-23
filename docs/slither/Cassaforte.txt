@@ -1,0 +1,5 @@
+INFO:Detectors:
+Detector: immutable-states
+Cassaforte.parolaSegreta (contracts/taglia/Cassaforte.sol#13) should be immutable 
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#state-variables-that-could-be-declared-immutable
+INFO:Slither:contracts/taglia/Cassaforte.sol analyzed (1 contracts with 102 detectors), 1 result(s) found

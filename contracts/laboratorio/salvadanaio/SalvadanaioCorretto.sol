@@ -102,6 +102,7 @@ contract SalvadanaioCorretto {
 
         // PATTERN: Guard Check (L7)
         uint256 eccedenza = address(this).balance - totaleVersato;
+        // slither-disable-next-line incorrect-equality Motivo: eccedenza == 0 rifiuta solo una chiamata inutile; ETH forzati la rendono > 0, non bloccano nulla.
         if (eccedenza == 0) revert NessunaEccedenza();
 
         emit EccedenzaRecuperata(beneficiario, eccedenza);

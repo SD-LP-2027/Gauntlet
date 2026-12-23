@@ -1,0 +1,24 @@
+INFO:Detectors:
+Detector: incorrect-equality
+FabbricaBuono.verifica(address,address) (contracts/livelli/buono/FabbricaBuono.sol#90-92) uses a dangerous strict equality:
+	- istanza.balance == 0 (contracts/livelli/buono/FabbricaBuono.sol#91)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+INFO:Detectors:
+Detector: missing-zero-check
+BuonoFirmato.constructor(address).firmatario_ (contracts/livelli/buono/BuonoFirmato.sol#21) lacks a zero-check on :
+		- firmatario = firmatario_ (contracts/livelli/buono/BuonoFirmato.sol#22)
+BuonoFirmato.riscatta(address,uint256,bytes).destinatario (contracts/livelli/buono/BuonoFirmato.sol#33) lacks a zero-check on :
+		- (ok,None) = destinatario.call{value: importo}() (contracts/livelli/buono/BuonoFirmato.sol#50)
+FabbricaBuono.constructor(address,address,address,uint256,bytes).gauntlet_ (contracts/livelli/buono/FabbricaBuono.sol#55) lacks a zero-check on :
+		- gauntlet = gauntlet_ (contracts/livelli/buono/FabbricaBuono.sol#61)
+FabbricaBuono.constructor(address,address,address,uint256,bytes).firmatario_ (contracts/livelli/buono/FabbricaBuono.sol#56) lacks a zero-check on :
+		- firmatario = firmatario_ (contracts/livelli/buono/FabbricaBuono.sol#62)
+FabbricaBuono.constructor(address,address,address,uint256,bytes).destinatario_ (contracts/livelli/buono/FabbricaBuono.sol#57) lacks a zero-check on :
+		- destinatario = destinatario_ (contracts/livelli/buono/FabbricaBuono.sol#63)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in BuonoFirmato.riscatta(address,uint256,bytes) (contracts/livelli/buono/BuonoFirmato.sol#33-52):
+	- (ok,None) = destinatario.call{value: importo}() (contracts/livelli/buono/BuonoFirmato.sol#50)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Slither:contracts/livelli/buono/FabbricaBuono.sol analyzed (3 contracts with 102 detectors), 7 result(s) found
