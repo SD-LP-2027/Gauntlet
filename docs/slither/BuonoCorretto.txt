@@ -1,0 +1,17 @@
+INFO:Detectors:
+Detector: missing-zero-check
+BuonoCorretto.constructor(address).firmatario_ (contracts/laboratorio/buono/BuonoCorretto.sol#55) lacks a zero-check on :
+		- firmatario = firmatario_ (contracts/laboratorio/buono/BuonoCorretto.sol#56)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: timestamp
+BuonoCorretto.riscatta(BuonoCorretto.Buono,bytes) (contracts/laboratorio/buono/BuonoCorretto.sol#66-84) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp > buono.scadenza (contracts/laboratorio/buono/BuonoCorretto.sol#69)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in BuonoCorretto.riscatta(BuonoCorretto.Buono,bytes) (contracts/laboratorio/buono/BuonoCorretto.sol#66-84):
+	- (ok,None) = buono.destinatario.call{value: buono.importo}() (contracts/laboratorio/buono/BuonoCorretto.sol#82)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Slither:contracts/laboratorio/buono/BuonoCorretto.sol analyzed (13 contracts with 102 detectors), 3 result(s) found

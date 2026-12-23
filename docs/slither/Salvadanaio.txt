@@ -1,0 +1,16 @@
+INFO:Detectors:
+Detector: incorrect-equality
+Salvadanaio.rompi() (contracts/livelli/salvadanaio/Salvadanaio.sol#39-43) uses a dangerous strict equality:
+	- require(bool,string)(address(this).balance == OBIETTIVO,Obiettivo non raggiunto) (contracts/livelli/salvadanaio/Salvadanaio.sol#40)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+INFO:Detectors:
+Detector: missing-zero-check
+Salvadanaio.constructor(address).beneficiario_ (contracts/livelli/salvadanaio/Salvadanaio.sol#22) lacks a zero-check on :
+		- beneficiario = beneficiario_ (contracts/livelli/salvadanaio/Salvadanaio.sol#23)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in Salvadanaio.rompi() (contracts/livelli/salvadanaio/Salvadanaio.sol#39-43):
+	- (ok,None) = beneficiario.call{value: address(this).balance}() (contracts/livelli/salvadanaio/Salvadanaio.sol#41)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Slither:contracts/livelli/salvadanaio/Salvadanaio.sol analyzed (1 contracts with 102 detectors), 3 result(s) found

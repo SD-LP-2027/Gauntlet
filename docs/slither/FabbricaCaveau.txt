@@ -1,0 +1,41 @@
+INFO:Detectors:
+Detector: reentrancy-eth
+Reentrancy in Caveau.preleva() (contracts/livelli/caveau/Caveau.sol#33-40):
+	External calls:
+	- (ok,None) = msg.sender.call{value: importo}() (contracts/livelli/caveau/Caveau.sol#36)
+	State variables written after the call(s):
+	- saldi[msg.sender] = 0 (contracts/livelli/caveau/Caveau.sol#38)
+	Caveau.saldi (contracts/livelli/caveau/Caveau.sol#11) can be used in cross function reentrancies:
+	- Caveau.deposita() (contracts/livelli/caveau/Caveau.sol#24-27)
+	- Caveau.preleva() (contracts/livelli/caveau/Caveau.sol#33-40)
+	- Caveau.saldi (contracts/livelli/caveau/Caveau.sol#11)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-1
+INFO:Detectors:
+Detector: incorrect-equality
+FabbricaCaveau.verifica(address,address) (contracts/livelli/caveau/FabbricaCaveau.sol#62-64) uses a dangerous strict equality:
+	- istanza.balance == 0 (contracts/livelli/caveau/FabbricaCaveau.sol#63)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+INFO:Detectors:
+Detector: missing-zero-check
+FabbricaCaveau.constructor(address).gauntlet_ (contracts/livelli/caveau/FabbricaCaveau.sol#37) lacks a zero-check on :
+		- gauntlet = gauntlet_ (contracts/livelli/caveau/FabbricaCaveau.sol#38)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: reentrancy-events
+Reentrancy in FabbricaCaveau.creaIstanza(address) (contracts/livelli/caveau/FabbricaCaveau.sol#46-56):
+	External calls:
+	- caveau.deposita{value: msg.value}() (contracts/livelli/caveau/FabbricaCaveau.sol#52)
+	Event emitted after the call(s):
+	- IstanzaGenerata(studente,istanza) (contracts/livelli/caveau/FabbricaCaveau.sol#55)
+Reentrancy in Caveau.preleva() (contracts/livelli/caveau/Caveau.sol#33-40):
+	External calls:
+	- (ok,None) = msg.sender.call{value: importo}() (contracts/livelli/caveau/Caveau.sol#36)
+	Event emitted after the call(s):
+	- Prelievo(msg.sender,importo) (contracts/livelli/caveau/Caveau.sol#39)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-4
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in Caveau.preleva() (contracts/livelli/caveau/Caveau.sol#33-40):
+	- (ok,None) = msg.sender.call{value: importo}() (contracts/livelli/caveau/Caveau.sol#36)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Slither:contracts/livelli/caveau/FabbricaCaveau.sol analyzed (3 contracts with 102 detectors), 6 result(s) found

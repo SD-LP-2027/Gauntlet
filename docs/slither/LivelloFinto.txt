@@ -1,0 +1,14 @@
+INFO:Detectors:
+Detector: locked-ether
+Contract locking ether found:
+	Contract LivelloFinto (contracts/test-helpers/LivelloFinto.sol#12-75) has payable functions:
+	 - ILivello.creaIstanza(address) (contracts/interfaces/ILivello.sol#9)
+	 - LivelloFinto.creaIstanza(address) (contracts/test-helpers/LivelloFinto.sol#47-54)
+	But does not have a function to withdraw the ether
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#contracts-that-lock-ether
+INFO:Detectors:
+Detector: missing-zero-check
+LivelloFinto.constructor(address).gauntlet_ (contracts/test-helpers/LivelloFinto.sol#39) lacks a zero-check on :
+		- gauntlet = gauntlet_ (contracts/test-helpers/LivelloFinto.sol#40)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Slither:contracts/test-helpers/LivelloFinto.sol analyzed (3 contracts with 102 detectors), 2 result(s) found

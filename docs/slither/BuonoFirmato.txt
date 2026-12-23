@@ -1,0 +1,13 @@
+INFO:Detectors:
+Detector: missing-zero-check
+BuonoFirmato.constructor(address).firmatario_ (contracts/livelli/buono/BuonoFirmato.sol#21) lacks a zero-check on :
+		- firmatario = firmatario_ (contracts/livelli/buono/BuonoFirmato.sol#22)
+BuonoFirmato.riscatta(address,uint256,bytes).destinatario (contracts/livelli/buono/BuonoFirmato.sol#33) lacks a zero-check on :
+		- (ok,None) = destinatario.call{value: importo}() (contracts/livelli/buono/BuonoFirmato.sol#50)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in BuonoFirmato.riscatta(address,uint256,bytes) (contracts/livelli/buono/BuonoFirmato.sol#33-52):
+	- (ok,None) = destinatario.call{value: importo}() (contracts/livelli/buono/BuonoFirmato.sol#50)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Slither:contracts/livelli/buono/BuonoFirmato.sol analyzed (1 contracts with 102 detectors), 3 result(s) found

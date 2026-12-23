@@ -1,0 +1,9 @@
+INFO:Detectors:
+Detector: reentrancy-benign
+Reentrancy in Gauntlet.creaIstanza(uint256) (contracts/core/Gauntlet.sol#133-146):
+	External calls:
+	- istanza = livello.fabbrica.creaIstanza{value: msg.value}(msg.sender) (contracts/core/Gauntlet.sol#141)
+	State variables written after the call(s):
+	- istanze[istanza] = Istanza(msg.sender,idLivello,false) (contracts/core/Gauntlet.sol#143)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-3
+INFO:Slither:contracts/core/Gauntlet.sol analyzed (25 contracts with 102 detectors), 1 result(s) found

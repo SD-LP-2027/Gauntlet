@@ -1,0 +1,13 @@
+INFO:Detectors:
+Detector: missing-zero-check
+SalvadanaioCorretto.constructor(address).beneficiario_ (contracts/laboratorio/salvadanaio/SalvadanaioCorretto.sol#59) lacks a zero-check on :
+		- beneficiario = beneficiario_ (contracts/laboratorio/salvadanaio/SalvadanaioCorretto.sol#60)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in SalvadanaioCorretto.rompi() (contracts/laboratorio/salvadanaio/SalvadanaioCorretto.sol#78-91):
+	- (ok,None) = beneficiario.call{value: importo}() (contracts/laboratorio/salvadanaio/SalvadanaioCorretto.sol#89)
+Low level call in SalvadanaioCorretto.recuperaEccedenza() (contracts/laboratorio/salvadanaio/SalvadanaioCorretto.sol#99-111):
+	- (ok,None) = beneficiario.call{value: eccedenza}() (contracts/laboratorio/salvadanaio/SalvadanaioCorretto.sol#109)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Slither:contracts/laboratorio/salvadanaio/SalvadanaioCorretto.sol analyzed (1 contracts with 102 detectors), 3 result(s) found

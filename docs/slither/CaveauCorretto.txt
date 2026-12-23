@@ -1,0 +1,6 @@
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in CaveauCorretto.preleva() (contracts/laboratorio/caveau/CaveauCorretto.sol#41-54):
+	- (ok,None) = msg.sender.call{value: importo}() (contracts/laboratorio/caveau/CaveauCorretto.sol#52)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Slither:contracts/laboratorio/caveau/CaveauCorretto.sol analyzed (3 contracts with 102 detectors), 1 result(s) found
