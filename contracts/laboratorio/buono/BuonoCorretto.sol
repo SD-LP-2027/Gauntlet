@@ -78,6 +78,7 @@ contract BuonoCorretto is EIP712 {
         emit BuonoRiscattato(buono.destinatario, buono.importo, firma);
 
         // 3. Interactions: l'invio arriva per ultimo.
+        // slither-disable-next-line arbitrary-send-eth Motivo: il destinatario è scritto nel buono firmato dal firmatario e verificato con ECDSA.recover.
         (bool ok, ) = buono.destinatario.call{value: buono.importo}("");
         if (!ok) revert InvioFallito();
     }

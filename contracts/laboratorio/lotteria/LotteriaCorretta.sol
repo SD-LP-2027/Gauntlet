@@ -65,6 +65,7 @@ contract LotteriaCorretta {
         Scommessa memory scommessa = giocate[msg.sender];
 
         // PATTERN: Guard Check (L7)
+        // slither-disable-next-line incorrect-equality Motivo: blocco == 0 vuol dire solo "nessuna giocata salvata", non dipende dal saldo.
         if (scommessa.blocco == 0) revert NessunaGiocata();
         if (block.number < scommessa.blocco + 2 || block.number > scommessa.blocco + 256) {
             revert GiocataScaduta();
@@ -72,6 +73,7 @@ contract LotteriaCorretta {
 
         // PATTERN: Randomness (L7)
         // Block hash PRNG su un blocco futuro: blocco + 1 non esisteva quando si è giocato.
+        // slither-disable-next-line weak-prng Motivo: correzione didattica con blocco futuro; il rischio residuo è dichiarato in docs/livelli/lotteria.md.
         uint256 estratto = uint256(keccak256(abi.encodePacked(
             blockhash(scommessa.blocco + 1), msg.sender))) % 100;
 
@@ -81,6 +83,7 @@ contract LotteriaCorretta {
         emit Estrazione(msg.sender, scommessa.numero, estratto);
 
         // Interactions: l'invio di ETH è l'ultima cosa.
+        // slither-disable-next-line incorrect-equality Motivo: confronto tra due numeri da 0 a 99, non con un saldo.
         if (estratto == scommessa.numero) {
             (bool ok, ) = msg.sender.call{value: address(this).balance}("");
             if (!ok) revert InvioFallito();

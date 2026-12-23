@@ -188,6 +188,7 @@ contract Gauntlet is AccessControl, Pausable, ReentrancyGuard {
 
         // 5. Interactions: la chiamata esterna ad Attestato arriva per ultima.
         if (primaVolta) {
+            // slither-disable-next-line unused-return Motivo: il tokenId non serve qui, si legge da attestatoDi; se il conio fallisce conia fa revert.
             attestato.conia(msg.sender, id);
         }
         emit ConsegnaRiuscita(msg.sender, id, istanza, puntiAssegnati);
