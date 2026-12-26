@@ -1,3 +1,6 @@
+import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { Indirizzo } from "./ui.jsx";
+
 /**
  * Trasforma l'errore di una transazione in un testo breve da mostrare.
  *
@@ -59,7 +62,7 @@ export async function eseguiTransazione(invia, aggiorna) {
 
 /**
  * Componente comune che mostra lo stato di una transazione:
- * in attesa, confermata (con l'hash) oppure errore (con il nome dell'errore).
+ * in attesa, confermata (con l'hash, abbreviato e copiabile) oppure errore (con il nome dell'errore).
  *
  * @param {{ stato: { stato: "in attesa" | "confermata" | "errore", hash?: string, errore?: string } | null }} props
  *   stato: l'ultimo valore passato ad aggiorna da eseguiTransazione; null se non c'è nessuna transazione.
@@ -70,14 +73,28 @@ export default function StatoTransazione({ stato }) {
     return null;
   }
   if (stato.stato === "in attesa") {
-    return <p className="transazione transazione-attesa">In attesa di conferma…</p>;
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-attenzione/30 bg-attenzione/5 px-4 py-2.5 text-sm">
+        <Loader2 className="size-4 shrink-0 text-attenzione motion-safe:animate-spin" aria-hidden="true" />
+        In attesa di conferma…
+      </div>
+    );
   }
   if (stato.stato === "confermata") {
     return (
-      <p className="transazione transazione-confermata">
-        Confermata: <span className="hash">{stato.hash}</span>
-      </p>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-successo/30 bg-successo/5 px-4 py-2 text-sm">
+        <CheckCircle2 className="size-4 shrink-0 text-successo" aria-hidden="true" />
+        Confermata: <Indirizzo valore={stato.hash} />
+      </div>
     );
   }
-  return <p className="transazione transazione-errore">Errore: {stato.errore}</p>;
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-xl border border-errore/40 bg-errore/10 px-4 py-2.5 text-sm"
+    >
+      <XCircle className="mt-0.5 size-4 shrink-0 text-errore" aria-hidden="true" />
+      <span className="min-w-0 wrap-break-word">Errore: {stato.errore}</span>
+    </div>
+  );
 }

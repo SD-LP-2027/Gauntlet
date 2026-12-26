@@ -9,8 +9,20 @@ import {
   randomBytes,
   toUtf8Bytes,
 } from "ethers";
+import { Crosshair, Eye, HandCoins, Lock, LockOpen, RefreshCw, Send, ShieldCheck, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import StatoTransazione, { descriviErrore, eseguiTransazione } from "../componenti/StatoTransazione.jsx";
+import {
+  Comparsa,
+  Etichetta,
+  Indirizzo,
+  Messaggio,
+  Passaggi,
+  Pulsante,
+  Scheda,
+  Scheletro,
+  TitoloPagina,
+} from "../componenti/ui.jsx";
 
 /** Per ogni stato dell'impegno, il testo da mostrare. */
 const TESTI_IMPEGNO = {
@@ -69,6 +81,37 @@ function leggiSalvati(chiave) {
   }
 }
 
+/** Aspetto delle due taglie: rosso e lucchetto aperto per l'ingenua, verde e scudo per la sicura. */
+const ASPETTO_INGENUA = {
+  titolo: "Taglia ingenua",
+  Icona: LockOpen,
+  etichetta: "Vulnerabile al front-running",
+  tono: "errore",
+  bordo: "ring-1 ring-errore/40 hover:shadow-errore/15",
+  riquadro: "border-errore/30 bg-errore/10 text-errore",
+};
+const ASPETTO_SICURA = {
+  titolo: "Taglia sicura",
+  Icona: ShieldCheck,
+  etichetta: "Commit-reveal",
+  tono: "successo",
+  bordo: "ring-1 ring-successo/40 hover:shadow-successo/15",
+  riquadro: "border-successo/30 bg-successo/10 text-successo",
+};
+
+/**
+ * Passo attuale del percorso di TagliaSicura, ricavato dai dati già letti.
+ *
+ * @param {{ vincitore: string, daRitirare: bigint, impegno: string }} dati Dati della taglia.
+ * @returns {number} 0 Impegna, 1 Rivela, 2 Ritira, 3 tutto fatto.
+ */
+function passoSicura({ vincitore, daRitirare, impegno }) {
+  if (vincitore !== ZeroAddress) {
+    return daRitirare > 0n ? 2 : 3;
+  }
+  return impegno === "registrato" ? 1 : 0;
+}
+
 /**
  * Dati e pulsanti di una delle due taglie.
  *
@@ -77,11 +120,12 @@ function leggiSalvati(chiave) {
  * @param {boolean} props.sicura true per TagliaSicura (commit-reveal).
  * @param {string} props.indirizzo Indirizzo dell'utente connesso (forma checksum).
  * @param {import("ethers").JsonRpcSigner} props.signer Signer di MetaMask.
- * @param {object | null} props.stato Stato dell'ultima transazione.
+ * @param {object | null} props.stato Stato dell'ultima transazione di questa taglia.
  * @param {(stato: object) => void} props.setStato Funzione che aggiorna lo stato.
+ * @param {boolean} props.inAttesa true se una transazione è in attesa in una qualsiasi delle due taglie.
  * @returns {JSX.Element}
  */
-function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato }) {
+function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato, inAttesa }) {
   // Dati letti dalla catena; null finché non sono arrivati.
   const [dati, setDati] = useState(null);
   const [errore, setErrore] = useState("");
@@ -173,81 +217,139 @@ function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato }) {
     return taglia.ritira();
   }
 
-  if (dati === null) {
-    return errore ? (
-      <>
-        <p className="errore">{errore}</p>
-        <button onClick={aggiorna}>Aggiorna</button>
-      </>
-    ) : (
-      <p>Lettura della taglia…</p>
+  const { titolo, Icona, etichetta, tono, bordo, riquadro } = sicura ? ASPETTO_SICURA : ASPETTO_INGENUA;
+
+  /** Disegna premio, vincitore, percorso e pulsanti. */
+  function mostraDati() {
+    const giaVinta = dati.vincitore !== ZeroAddress;
+    const passo = sicura ? passoSicura(dati) : null;
+
+    return (
+      <div className="space-y-5">
+        <div className="rounded-xl border border-bordo bg-fondo p-5 text-center">
+          <Etichetta tono={giaVinta ? "neutro" : "attenzione"}>{giaVinta ? "Vinta" : "In palio"}</Etichetta>
+          <p className="mt-3 text-sm text-testo-tenue">
+            {giaVinta ? "Taglia già vinta. Saldo rimasto nel contratto:" : "Premio in palio:"}
+          </p>
+          <p className="mt-1 font-titolo text-3xl font-bold">{formatEther(dati.saldo)} ETH</p>
+          {giaVinta && (
+            <p className="mt-2 text-xs text-testo-tenue">
+              Il saldo resta nel contratto finché il vincitore non lo ritira.
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Trophy className="size-4 shrink-0 text-oro" aria-hidden="true" />
+          <span className="text-testo-tenue">Vincitore:</span>
+          {giaVinta ? <Indirizzo valore={dati.vincitore} /> : "nessuno"}
+          {dati.vincitore === indirizzo && <strong className="text-successo">(sei tu!)</strong>}
+        </div>
+
+        {/* Se ha vinto un altro il percorso non serve più. */}
+        {sicura && (!giaVinta || dati.vincitore === indirizzo) && (
+          <Passaggi passi={["Impegna", "Rivela", "Ritira"]} attuale={passo} />
+        )}
+
+        {!giaVinta && (
+          <div className="space-y-4">
+            <label className="block text-sm text-testo-tenue">
+              Parola (testo, oppure 32 byte in esadecimale):
+              <input
+                value={testo}
+                onChange={(evento) => setTesto(evento.target.value)}
+                className="mt-1.5 block w-full font-mono text-base"
+              />
+            </label>
+            {sicura ? (
+              <>
+                <p className="text-sm">{TESTI_IMPEGNO[dati.impegno]}</p>
+                {/* Il pulsante del passo attuale è quello in evidenza. */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Pulsante
+                    variante={passo === 0 ? "primario" : "secondario"}
+                    icona={Lock}
+                    onClick={() => esegui(impegna)}
+                    disabled={inAttesa}
+                  >
+                    Impegna
+                  </Pulsante>
+                  <Pulsante
+                    variante={passo === 1 ? "primario" : "secondario"}
+                    icona={Eye}
+                    onClick={() => esegui(rivela)}
+                    disabled={inAttesa || dati.impegno !== "registrato"}
+                  >
+                    Rivela
+                  </Pulsante>
+                </div>
+                <Messaggio tono="info">
+                  Impegna invia solo un hash della parola del campo. Rivela usa la parola e il sale salvati in questo
+                  browser con l'ultimo impegno. Se hai sbagliato parola, fai un impegno nuovo: sostituisce il
+                  precedente.
+                </Messaggio>
+              </>
+            ) : (
+              <>
+                <Pulsante icona={Send} onClick={() => esegui(rispondi)} disabled={inAttesa} className="w-full">
+                  Rispondi
+                </Pulsante>
+                <Messaggio tono="attenzione">
+                  Attenzione: la parola viaggia in chiaro nella transazione. Un bot può copiarla e arrivare prima di te.
+                </Messaggio>
+              </>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-bordo pt-4">
+          <p className="text-sm">
+            <span className="text-testo-tenue">Puoi ritirare:</span> {formatEther(dati.daRitirare)} ETH
+          </p>
+          <Pulsante
+            variante={dati.daRitirare > 0n ? "primario" : "secondario"}
+            icona={HandCoins}
+            onClick={() => esegui(ritira)}
+            disabled={inAttesa || dati.daRitirare === 0n}
+          >
+            Ritira
+          </Pulsante>
+        </div>
+      </div>
     );
   }
 
-  const inAttesa = stato?.stato === "in attesa";
-  const giaVinta = dati.vincitore !== ZeroAddress;
-
   return (
-    <>
-      <button onClick={aggiorna}>Aggiorna</button>
-      {errore && <p className="errore">{errore}</p>}
-      <p>
-        {giaVinta ? "Taglia già vinta. Saldo rimasto nel contratto: " : "Premio in palio: "}
-        {formatEther(dati.saldo)} ETH
-      </p>
-      {giaVinta && <p className="nota">Il saldo resta nel contratto finché il vincitore non lo ritira.</p>}
-      <p>
-        Vincitore: {giaVinta ? <span className="indirizzo">{dati.vincitore}</span> : "nessuno"}
-        {dati.vincitore === indirizzo && " (sei tu!)"}
-      </p>
-      <p>
-        Puoi ritirare: {formatEther(dati.daRitirare)} ETH{" "}
-        <button onClick={() => esegui(ritira)} disabled={inAttesa || dati.daRitirare === 0n}>
-          Ritira
-        </button>
-      </p>
-
-      {!giaVinta && (
-        <>
-          <p>
-            <label>
-              Parola (testo, oppure 32 byte in esadecimale):{" "}
-              <input value={testo} onChange={(evento) => setTesto(evento.target.value)} />
-            </label>
-          </p>
-          {sicura ? (
-            <>
-              <p>{TESTI_IMPEGNO[dati.impegno]}</p>
-              <button onClick={() => esegui(impegna)} disabled={inAttesa}>
-                Impegna
-              </button>{" "}
-              <button onClick={() => esegui(rivela)} disabled={inAttesa || dati.impegno !== "registrato"}>
-                Rivela
-              </button>
-              <p className="nota">
-                Impegna invia solo un hash della parola del campo. Rivela usa la parola e il sale salvati in questo
-                browser con l'ultimo impegno. Se hai sbagliato parola, fai un impegno nuovo: sostituisce il precedente.
-              </p>
-            </>
-          ) : (
-            <>
-              <button onClick={() => esegui(rispondi)} disabled={inAttesa}>
-                Rispondi
-              </button>
-              <p className="nota">
-                Attenzione: la parola viaggia in chiaro nella transazione. Un bot può copiarla e arrivare prima di te.
-              </p>
-            </>
-          )}
-        </>
-      )}
-    </>
+    <Scheda className={`h-full ${bordo}`}>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <span className={`rounded-xl border p-3 ${riquadro}`}>
+          <Icona className="size-7" aria-hidden="true" />
+        </span>
+        <div className="flex-1">
+          <h2 className="mb-1.5 font-bold">{titolo}</h2>
+          <Etichetta tono={tono}>{etichetta}</Etichetta>
+        </div>
+        <Pulsante variante="secondario" icona={RefreshCw} onClick={aggiorna}>
+          Aggiorna
+        </Pulsante>
+      </div>
+      <div className="space-y-5">
+        {errore && <Messaggio tono="errore">{errore}</Messaggio>}
+        {dati === null && !errore && (
+          <div role="status" aria-label="Lettura della taglia…">
+            <Scheletro className="h-72" />
+          </div>
+        )}
+        {dati !== null && mostraDati()}
+        <StatoTransazione stato={stato} />
+      </div>
+    </Scheda>
   );
 }
 
 /**
- * Pagina Taglia: si sceglie tra la taglia ingenua (rispondi) e quella sicura
- * (impegna e poi rivela); in entrambe il vincitore ritira il premio.
+ * Pagina Taglia: la taglia ingenua (rispondi) e quella sicura (impegna e poi rivela),
+ * una accanto all'altra; in entrambe il vincitore ritira il premio.
  *
  * @param {object} props Le stesse per tutte le pagine, passate da App.
  * @param {string} props.indirizzo Indirizzo dell'utente connesso (forma checksum).
@@ -257,38 +359,49 @@ function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato }) {
  * @returns {JSX.Element}
  */
 export default function Taglia({ indirizzo, contratti, signer }) {
-  const [sicura, setSicura] = useState(false);
-  // Sta qui e non nella scheda: durante una transazione non si può cambiare taglia.
-  const [stato, setStato] = useState(null);
-  const inAttesa = stato?.stato === "in attesa";
-
-  function scegli(nuovaScelta) {
-    setSicura(nuovaScelta);
-    setStato(null);
-  }
+  // Ogni taglia ha lo stato della sua ultima transazione.
+  const [statoIngenua, setStatoIngenua] = useState(null);
+  const [statoSicura, setStatoSicura] = useState(null);
+  // Una sola transazione alla volta: finché una è in attesa, i pulsanti che inviano sono
+  // disattivati in entrambe le taglie. Per questo gli stati stanno qui e non nelle schede.
+  const inAttesa = statoIngenua?.stato === "in attesa" || statoSicura?.stato === "in attesa";
 
   return (
     <section>
-      <h2>Taglia {sicura ? "sicura" : "ingenua"}</h2>
-      <p>
-        <button onClick={() => scegli(false)} disabled={inAttesa || !sicura}>
-          Ingenua
-        </button>{" "}
-        <button onClick={() => scegli(true)} disabled={inAttesa || sicura}>
-          Sicura
-        </button>
-      </p>
-      {/* Con una key diversa React ricrea la scheda: i dati di una taglia non restano nell'altra. */}
-      <SchedaTaglia
-        key={sicura ? "sicura" : "ingenua"}
-        taglia={sicura ? contratti.tagliaSicura : contratti.tagliaIngenua}
-        sicura={sicura}
-        indirizzo={indirizzo}
-        signer={signer}
-        stato={stato}
-        setStato={setStato}
+      <TitoloPagina
+        titolo="Taglia"
+        icona={Crosshair}
+        sottotitolo="La stessa sfida con due contratti: nell'ingenua la parola viaggia in chiaro, nella sicura prima ti impegni e poi riveli."
       />
-      <StatoTransazione stato={stato} />
+      <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <Comparsa>
+          <SchedaTaglia
+            taglia={contratti.tagliaIngenua}
+            sicura={false}
+            indirizzo={indirizzo}
+            signer={signer}
+            stato={statoIngenua}
+            setStato={setStatoIngenua}
+            inAttesa={inAttesa}
+          />
+        </Comparsa>
+        <div aria-hidden="true" className="grid place-items-center">
+          <span className="grid size-12 place-items-center rounded-full border border-viola/50 bg-superficie font-titolo text-sm font-bold text-ciano shadow-lg shadow-viola/20">
+            VS
+          </span>
+        </div>
+        <Comparsa ordine={1}>
+          <SchedaTaglia
+            taglia={contratti.tagliaSicura}
+            sicura
+            indirizzo={indirizzo}
+            signer={signer}
+            stato={statoSicura}
+            setStato={setStatoSicura}
+            inAttesa={inAttesa}
+          />
+        </Comparsa>
+      </div>
     </section>
   );
 }
