@@ -156,103 +156,112 @@ export default function App() {
     );
   }
 
+  /** Disegna il menu e la pagina scelta. */
+  function mostraApplicazione() {
+    // Docente compare nel menu solo per chi ha il ruolo DOCENTE.
+    const vociMenu = PAGINE.filter((voce) => voce.nome !== "docente" || docente);
+    const { Componente } = vociMenu.find((voce) => voce.nome === pagina) ?? PAGINE[0];
+
+    let contenuto;
+    if (!reteGiusta(connessione.chainId)) {
+      contenuto = <AvvisoRete chainId={connessione.chainId} />;
+    } else if (errore) {
+      contenuto = <Messaggio tono="errore">{errore}</Messaggio>;
+    } else if (contratti === null) {
+      contenuto = <p className="text-testo-tenue">Caricamento dei contratti…</p>;
+    } else {
+      contenuto = <Componente indirizzo={connessione.indirizzo} contratti={contratti} signer={connessione.signer} />;
+    }
+
+    return (
+      <>
+        {/* Un solo menu per tutti gli schermi: barra in alto, che da lg in su diventa una colonna a sinistra. */}
+        <header className="sticky top-0 z-10 border-b border-bordo bg-superficie lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
+          <div className="flex items-center gap-3 px-4 py-3 lg:py-5">
+            <img src="/logo-menu.png" alt="" className="size-14" />
+            <div className="flex-1">
+              <p className="font-titolo text-lg font-bold tracking-wide">GAUNTLET</p>
+              <p className="text-xs text-testo-tenue">Learn · Hack · Defend</p>
+            </div>
+            <button
+              onClick={() => setMenuAperto(!menuAperto)}
+              aria-expanded={menuAperto}
+              aria-label={menuAperto ? "Chiudi il menu" : "Apri il menu"}
+              className="rounded-lg border border-bordo p-2 lg:hidden"
+            >
+              {menuAperto ? <X className="size-5" /> : <Menu className="size-5" />}
+            </button>
+          </div>
+
+          <div className={`${menuAperto ? "flex" : "hidden"} flex-col gap-4 px-3 pb-4 lg:flex lg:flex-1`}>
+            {/* Il menu compare solo quando i contratti sono pronti; al suo posto, nella pagina, l'eventuale errore. */}
+            {contratti !== null && (
+              <nav className="flex flex-col gap-1">
+                {vociMenu.map(({ nome, etichetta, Icona }) => (
+                  <button
+                    key={nome}
+                    aria-current={nome === pagina ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-r-lg border-l-4 px-3 py-2.5 text-left text-sm font-medium transition ${
+                      nome === pagina
+                        ? "border-ciano bg-viola/20 text-testo"
+                        : "border-transparent text-testo-tenue hover:bg-viola/10 hover:text-testo"
+                    }`}
+                    onClick={() => {
+                      setPagina(nome);
+                      setMenuAperto(false);
+                    }}
+                  >
+                    <Icona className="size-5 shrink-0" aria-hidden="true" />
+                    {etichetta}
+                  </button>
+                ))}
+              </nav>
+            )}
+            <div className="flex items-center justify-between gap-2 border-t border-bordo px-1 pt-4 lg:mt-auto">
+              <Indirizzo valore={connessione.indirizzo} />
+              <Pulsante
+                variante="secondario"
+                icona={LogOut}
+                onClick={() => {
+                  setMenuAperto(false);
+                  esciDalSito();
+                }}
+              >
+                Esci
+              </Pulsante>
+            </div>
+          </div>
+        </header>
+
+        <main className="lg:pl-64">
+          <div className="mx-auto max-w-6xl px-4 py-8 lg:px-10">
+            {/* mode="wait": la pagina nuova entra quando la vecchia è uscita, poi si riparte dall'alto. */}
+            <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
+              <motion.div
+                key={pagina}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+              >
+                {contenuto}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </main>
+      </>
+    );
+  }
+
   // Senza una sessione valida (mai fatta, scaduta o cancellata) si mostra solo Accedi.
-  if (connessione === null || leggiSessione() === null) {
-    return <Accedi onAccesso={entra} />;
-  }
-
-  // Docente compare nel menu solo per chi ha il ruolo DOCENTE.
-  const vociMenu = PAGINE.filter((voce) => voce.nome !== "docente" || docente);
-  const { Componente } = vociMenu.find((voce) => voce.nome === pagina) ?? PAGINE[0];
-
-  let contenuto;
-  if (!reteGiusta(connessione.chainId)) {
-    contenuto = <AvvisoRete chainId={connessione.chainId} />;
-  } else if (errore) {
-    contenuto = <Messaggio tono="errore">{errore}</Messaggio>;
-  } else if (contratti === null) {
-    contenuto = <p className="text-testo-tenue">Caricamento dei contratti…</p>;
-  } else {
-    contenuto = <Componente indirizzo={connessione.indirizzo} contratti={contratti} signer={connessione.signer} />;
-  }
+  const accessoFatto = connessione !== null && leggiSessione() !== null;
 
   return (
-    // reducedMotion="user": chi ha chiesto al sistema meno movimento non vede lo spostamento.
+    // reducedMotion="user": chi ha chiesto al sistema meno movimento non vede gli spostamenti.
     <MotionConfig reducedMotion="user">
-      {/* Un solo menu per tutti gli schermi: barra in alto, che da lg in su diventa una colonna a sinistra. */}
-      <header className="sticky top-0 z-10 border-b border-bordo bg-superficie lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
-        <div className="flex items-center gap-3 px-4 py-3 lg:py-5">
-          <img src="/logo-menu.png" alt="" className="size-14" />
-          <div className="flex-1">
-            <p className="font-titolo text-lg font-bold tracking-wide">GAUNTLET</p>
-            <p className="text-xs text-testo-tenue">Learn · Hack · Defend</p>
-          </div>
-          <button
-            onClick={() => setMenuAperto(!menuAperto)}
-            aria-expanded={menuAperto}
-            aria-label={menuAperto ? "Chiudi il menu" : "Apri il menu"}
-            className="rounded-lg border border-bordo p-2 lg:hidden"
-          >
-            {menuAperto ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
-        </div>
-
-        <div className={`${menuAperto ? "flex" : "hidden"} flex-col gap-4 px-3 pb-4 lg:flex lg:flex-1`}>
-          {/* Il menu compare solo quando i contratti sono pronti; al suo posto, nella pagina, l'eventuale errore. */}
-          {contratti !== null && (
-            <nav className="flex flex-col gap-1">
-              {vociMenu.map(({ nome, etichetta, Icona }) => (
-                <button
-                  key={nome}
-                  aria-current={nome === pagina ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-r-lg border-l-4 px-3 py-2.5 text-left text-sm font-medium transition ${
-                    nome === pagina
-                      ? "border-ciano bg-viola/20 text-testo"
-                      : "border-transparent text-testo-tenue hover:bg-viola/10 hover:text-testo"
-                  }`}
-                  onClick={() => {
-                    setPagina(nome);
-                    setMenuAperto(false);
-                  }}
-                >
-                  <Icona className="size-5 shrink-0" aria-hidden="true" />
-                  {etichetta}
-                </button>
-              ))}
-            </nav>
-          )}
-          <div className="flex items-center justify-between gap-2 border-t border-bordo px-1 pt-4 lg:mt-auto">
-            <Indirizzo valore={connessione.indirizzo} />
-            <Pulsante
-              variante="secondario"
-              icona={LogOut}
-              onClick={() => {
-                setMenuAperto(false);
-                esciDalSito();
-              }}
-            >
-              Esci
-            </Pulsante>
-          </div>
-        </div>
-      </header>
-
-      <main className="lg:pl-64">
-        <div className="mx-auto max-w-6xl px-4 py-8 lg:px-10">
-          {/* mode="wait": la pagina nuova entra quando la vecchia è uscita, poi si riparte dall'alto. */}
-          <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
-            <motion.div
-              key={pagina}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-            >
-              {contenuto}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </main>
+      {accessoFatto && mostraApplicazione()}
+      {/* Ad accesso riuscito Accedi resta sopra il resto per la sua animazione di uscita, mentre App carica già i contratti. */}
+      <AnimatePresence>{!accessoFatto && <Accedi key="accedi" onAccesso={entra} />}</AnimatePresence>
     </MotionConfig>
   );
 }
