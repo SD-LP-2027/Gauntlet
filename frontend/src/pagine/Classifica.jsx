@@ -7,7 +7,7 @@ import { descriviErrore } from "../componenti/StatoTransazione.jsx";
  * @param {import("ethers").Contract} gauntlet Contratto Gauntlet.
  * @returns {Promise<{ studente: string, punti: bigint, puntiContratto: bigint }[]>} Le righe, dai punti più alti.
  */
-async function leggiClassifica(gauntlet) {
+export async function leggiClassifica(gauntlet) {
   // Senza altri parametri si parte dal blocco 0: va bene su una rete locale, che ha pochi blocchi.
   // Su una rete pubblica si partirebbe dal blocco del deploy.
   const eventi = await gauntlet.queryFilter(gauntlet.filters.ConsegnaRiuscita());
