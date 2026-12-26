@@ -161,12 +161,7 @@ export default function Panoramica({ indirizzo, contratti, signer }) {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Statistica etichetta="Punteggio" valore={dati.punteggio.toString()} icona={Star} nota="punti" />
           <Statistica etichetta="Livelli risolti" valore={`${numeroRisolti} / ${totale}`} icona={Target} />
-          <Statistica
-            etichetta="Attestati"
-            valore={dati.attestati.toString()}
-            icona={Award}
-            nota="non trasferibili"
-          />
+          <Statistica etichetta="Attestati" valore={dati.attestati.toString()} icona={Award} nota="non trasferibili" />
           <Statistica
             etichetta="Posizione in classifica"
             valore={dati.posizione === null ? "—" : `n° ${dati.posizione} su ${dati.classificati}`}
@@ -200,7 +195,8 @@ export default function Panoramica({ indirizzo, contratti, signer }) {
                   <IconaLivello slug={slug} />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{nome}</p>
-                    <p className="text-sm text-testo-tenue">{VULNERABILITA_LIVELLI[slug]}</p>
+                    {/* Come in Sfide: la vulnerabilità svela quasi la soluzione, si mostra solo a livello risolto. */}
+                    {dati.risolti[id] && <p className="text-sm text-testo-tenue">{VULNERABILITA_LIVELLI[slug]}</p>}
                   </div>
                   <Etichetta tono={dati.risolti[id] ? "successo" : "neutro"}>
                     {dati.risolti[id] ? "Risolto" : "Da risolvere"}

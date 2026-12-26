@@ -19,6 +19,11 @@
   --color-errore: #fb7185;
   --color-attenzione: #fbbf24;
 
+  /* Podio della classifica. */
+  --color-oro: #fbbf24;
+  --color-argento: #cbd5e1;
+  --color-bronzo: #e08e56;
+
   /* Font installati da npm e importati in main.jsx. */
   --font-titolo: "Orbitron Variable", sans-serif;
   --font-sans: "Inter Variable", system-ui, sans-serif;
@@ -34,8 +39,7 @@
   /* Due aloni in alto, viola e ciano, sopra il colore di fondo. */
   body {
     @apply min-h-screen bg-fondo font-sans text-testo;
-    background-image:
-      radial-gradient(50rem 30rem at 20% -10rem, rgb(139 92 246 / 0.22), transparent),
+    background-image: radial-gradient(50rem 30rem at 20% -10rem, rgb(139 92 246 / 0.22), transparent),
       radial-gradient(40rem 25rem at 90% -10rem, rgb(34 211 238 / 0.12), transparent);
     background-repeat: no-repeat;
   }
