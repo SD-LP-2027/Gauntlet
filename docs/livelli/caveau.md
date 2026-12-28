@@ -4,7 +4,7 @@
 
 Il Caveau custodisce gli ETH di chi li deposita: con `deposita` versi, con `preleva` riprendi tutto il tuo saldo. Nella tua istanza ci sono già 0.001 ether, che non sono tuoi.
 
-**Obiettivo:** porta a 0 il saldo del Caveau, poi consegna l'istanza a Gauntlet. Il codice è pubblico: leggi con attenzione cosa fa `preleva`, e in quale ordine.
+**Obiettivo:** svuota il Caveau (deve restare meno di 0.0001 ether), poi consegna l'istanza a Gauntlet. Il codice è pubblico: leggi con attenzione cosa fa `preleva`, e in quale ordine.
 
 > Da qui in poi c'è la soluzione.
 

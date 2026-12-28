@@ -19,6 +19,7 @@ Nella colonna "Chi può chiamarla", "chiunque" vuol dire qualsiasi account o con
 9. [LivelloFinto e IstanzaFinta](#9-livellofinto-e-istanzafinta-issue1)
 10. [Formato di indirizzi.json](#10-formato-di-indirizzijson)
 11. [Account Hardhat usati](#11-account-hardhat-usati-convenzione)
+12. [Limiti noti](#12-limiti-noti)
 
 ---
 
@@ -105,7 +106,7 @@ mapping(address studente => mapping(uint256 idLivello => uint256 tokenId)) publi
 
 | Firma | Chi può chiamarla | Cosa fa |
 |---|---|---|
-| `constructor()` | chi fa il deploy | `ERC721("Attestato Gauntlet", "GAUNTLET")`; dà `DEFAULT_ADMIN_ROLE` a `msg.sender`, che poi assegna `CONIATORE` a Gauntlet. Non assegna `CONIATORE` a nessuno. |
+| `constructor()` | chi fa il deploy | `ERC721("Attestato Gauntlet", "GAUNTLET")`; dà `DEFAULT_ADMIN_ROLE` a `msg.sender`, che poi assegna `CONIATORE` a Gauntlet. Non assegna `CONIATORE` a nessuno. Come ultima transazione del deploy il docente rinuncia a `DEFAULT_ADMIN_ROLE` (`renounceRole`): da lì nessuno può più dare o togliere `CONIATORE`. |
 | `conia(address studente, uint256 idLivello) external returns (uint256 tokenId)` | solo `CONIATORE` (`onlyRole`): è Gauntlet a chiamarla in `consegna` | Conia l'attestato dello studente per quel livello. |
 | `locked(uint256 tokenId) external view returns (bool)` | chiunque | Sempre `true` se il token esiste (ERC-5192 minimale). |
 | `CONIATORE() view returns (bytes32)` | chiunque | Identificatore del ruolo che può coniare. |
@@ -217,7 +218,7 @@ event Prelievo(address indexed chi, uint256 importo);
 
 ### Fabbrica del Caveau
 
-Regole comuni della sezione 3. `creaIstanza` crea il Caveau e chiama `deposita{value: msg.value}()`; `verifica` = `istanza.balance == 0`; nome "Il Caveau".
+Regole comuni della sezione 3. `creaIstanza` crea il Caveau e chiama `deposita{value: msg.value}()`; `verifica` = `istanza.balance < SOGLIA_SVUOTATO`, con `uint256 public constant SOGLIA_SVUOTATO = 0.0001 ether` (quanto deposita il ladro); nome "Il Caveau". La soglia serve perché chiunque può forzare qualche wei nell'istanza con `selfdestruct` e il ladro preleva solo a passi di 0.0001 ether: con `== 0` la soluzione fallirebbe.
 
 ### Soluzione: LadroCaveau
 
@@ -369,7 +370,7 @@ event BuonoRiscattato(address indexed destinatario, uint256 importo, bytes firma
 
 ### Fabbrica del Buono
 
-Regole comuni della sezione 3. Costruttore `(gauntlet, firmatario, destinatario, importo, firma)`. `creaIstanza` crea `BuonoFirmato{value: 0.001 ether}(firmatario)` e chiama `riscatta(destinatario, importo, firma)` una volta, con l'`importo` passato al costruttore, che il deploy imposta a 0.0001 ether; `verifica` = saldo dell'istanza uguale a 0; nome "Il Buono firmato".
+Regole comuni della sezione 3. Costruttore `(gauntlet, firmatario, destinatario, importo, firma)`. `creaIstanza` crea `BuonoFirmato{value: 0.001 ether}(firmatario)` e chiama `riscatta(destinatario, importo, firma)` una volta, con l'`importo` passato al costruttore, che il deploy imposta a 0.0001 ether; `verifica` = saldo dell'istanza minore di `importo` (resta meno di un buono); nome "Il Buono firmato". Non si usa `== 0` perché chiunque può forzare qualche wei nell'istanza con `selfdestruct` e il riuso della firma preleva solo a passi di `importo`.
 
 | Firma | Chi può chiamarla | Cosa fa |
 |---|---|---|
@@ -543,6 +544,7 @@ struct Impegno { bytes32 hash; uint256 blocco; }
 | Firma | Chi può chiamarla | Cosa fa |
 |---|---|---|
 | `constructor(Cassaforte c) payable` | chi fa il deploy | Collega la Cassaforte; `msg.value` è il premio. |
+| `ATTESA_MINIMA() view returns (uint256)` | chiunque | Costante: 3 blocchi da aspettare tra impegno e rivelazione. |
 | `impegna(bytes32 hashImpegno) external` | chiunque | Registra l'impegno di `msg.sender` con il blocco attuale; sovrascrive un impegno precedente. |
 | `rivela(bytes32 parola, bytes32 sale) external` | chi ha un impegno (vedi regole sotto) | Controlla l'impegno e la parola; se tutto torna, `msg.sender` vince. |
 | `ritira() external` | chiunque abbia qualcosa da ritirare (`nonReentrant`) | Invia a `msg.sender` il suo `daRitirare`; fa revert con `InvioFallito` se l'invio non riesce. |
@@ -554,12 +556,12 @@ struct Impegno { bytes32 hash; uint256 blocco; }
 **Regole di `rivela`:**
 
 - l'impegno di `msg.sender` esiste;
-- `block.number > impegno.blocco` (altrimenti `RivelazioneTroppoPresto`);
+- `block.number >= impegno.blocco + ATTESA_MINIMA` (altrimenti `RivelazioneTroppoPresto`);
 - `keccak256(abi.encode(parola, sale, msg.sender)) == impegno.hash` (altrimenti `ImpegnoNonValido`);
 - la parola è giusta;
 - la taglia non è già vinta.
 
-L'indirizzo dentro l'impegno impedisce a chiunque di riusare l'impegno o la rivelazione di un altro; il blocco successivo impedisce di impegnare e rivelare nello stesso blocco dopo aver visto la risposta altrui.
+L'indirizzo dentro l'impegno impedisce a chiunque di riusare l'impegno o la rivelazione di un altro; l'attesa minima obbliga chi si impegna dopo aver visto la risposta altrui ad aspettare `ATTESA_MINIMA` blocchi, e nel frattempo la rivelazione vera viene inclusa. Se la rivelazione vera resta in attesa per tutti quei blocchi, chi copia può ancora vincere (vedi docs/livelli/taglia.md).
 
 **Eventi:**
 
@@ -653,3 +655,10 @@ error ImportoErrato();
 | n. 2 | secondo studente |
 | n. 8 | destinatario dei buoni |
 | n. 9 | bot |
+
+## 12. Limiti noti
+
+- **Il docente va considerato fidato.** Resta `DEFAULT_ADMIN_ROLE` e `DOCENTE` di Gauntlet, quindi può registrare un livello finto, con una `verifica` sempre `true`, e far ottenere punti e attestati senza una vera sfida. La rinuncia al ruolo su Attestato gli impedisce solo di coniare direttamente.
+- **Un altro può risolvere l'istanza al posto dello studente.** `verifica` controlla lo stato dell'istanza, non chi l'ha attaccata. Solo lo studente può però consegnarla (`IstanzaNonTua`).
+- **ETH forzati tra l'attacco e la consegna.** Chi li invia con `selfdestruct` può ancora far fallire la `verifica`. In Caveau e Buono deve riportare il saldo almeno alla soglia (`SOGLIA_SVUOTATO` o `importo`); nella Lotteria basta 1 wei, perché la sua `verifica` usa `== 0`. Nel Salvadanaio basta riportare il saldo a un multiplo di `QUOTA` che non superi `OBIETTIVO`. Il danno è limitato: la consegna fallita non fa revert e lo studente può creare un'altra istanza.
+- **Taglia:** se la `rivela` resta in attesa troppo a lungo, chi copia può ancora vincere. Vedi "Rischi residui" in [docs/livelli/taglia.md](livelli/taglia.md#rischi-residui).

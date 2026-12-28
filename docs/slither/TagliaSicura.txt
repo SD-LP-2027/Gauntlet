@@ -1,7 +1,7 @@
 INFO:Detectors:
 Detector: low-level-calls
-Low level call in TagliaSicura.ritira() (contracts/taglia/TagliaSicura.sol#107-119):
-	- (ok,None) = msg.sender.call{value: importo}() (contracts/taglia/TagliaSicura.sol#117)
+Low level call in TagliaSicura.ritira() (contracts/taglia/TagliaSicura.sol#114-126):
+	- (ok,None) = msg.sender.call{value: importo}() (contracts/taglia/TagliaSicura.sol#124)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
 INFO:Detectors:
 Detector: immutable-states
