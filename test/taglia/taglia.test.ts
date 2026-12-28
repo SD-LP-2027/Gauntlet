@@ -6,6 +6,22 @@ import { leggiParolaSegreta } from "../../scripts/laboratorio/leggi-storage.js";
 const { ethers, networkHelpers } = await network.create();
 
 const PREMIO = ethers.parseEther("1");
+const ATTESA_MINIMA = 3n;
+
+/**
+ * Mina ATTESA_MINIMA - 1 blocchi dopo un impegno: con l'automine la transazione successiva (rivela)
+ * finisce nel blocco impegno.blocco + ATTESA_MINIMA, il primo in cui è accettata.
+ */
+async function aspettaAttesa(): Promise<void> {
+  await networkHelpers.mine(Number(ATTESA_MINIMA - 1n));
+}
+
+/** Impegno di `chi`: keccak256(abi.encode(parola, sale, indirizzo)), calcolato fuori dalla catena. */
+function calcolaImpegno(parola: string, sale: string, chi: string): string {
+  return ethers.keccak256(
+    ethers.AbiCoder.defaultAbiCoder().encode(["bytes32", "bytes32", "address"], [parola, sale, chi]),
+  );
+}
 
 describe("Taglia e Cassaforte", function () {
   // Account della sezione 11 di docs/interfacce.md: n. 0 docente, n. 1 studente, n. 9 bot.
@@ -91,6 +107,72 @@ describe("Taglia e Cassaforte", function () {
       }
     });
 
+    it("ATTESA_MINIMA è 3: rivela prima fa revert con RivelazioneTroppoPresto, dal blocco giusto passa", async function () {
+      const { studente, parola, sicura, sale, impegnoStudente } = await networkHelpers.loadFixture(tagliaFixture);
+      expect(await sicura.ATTESA_MINIMA()).to.equal(ATTESA_MINIMA);
+
+      await sicura.connect(studente).impegna(impegnoStudente);
+      const [, blocco] = await sicura.impegni(studente.address);
+      // Un blocco in meno del necessario: rivela finirebbe in blocco + ATTESA_MINIMA - 1.
+      await networkHelpers.mine(Number(ATTESA_MINIMA - 2n));
+      await expect(sicura.connect(studente).rivela(parola, sale)).to.be.revertedWithCustomError(
+        sicura,
+        "RivelazioneTroppoPresto",
+      );
+
+      await networkHelpers.mine(1);
+      const rivela = await sicura.connect(studente).rivela(parola, sale);
+      const ricevuta = await rivela.wait();
+      expect(BigInt(ricevuta!.blockNumber)).to.equal(blocco + ATTESA_MINIMA);
+      expect(await sicura.vincitore()).to.equal(studente.address);
+    });
+
+    it("chi si impegna dopo aver visto la parola nella rivela dello studente arriva tardi", async function () {
+      const { studente, bot, parola, sicura, sale, impegnoStudente } =
+        await networkHelpers.loadFixture(tagliaFixture);
+      await sicura.connect(studente).impegna(impegnoStudente);
+      await aspettaAttesa();
+
+      // La rivela dello studente è in attesa e mostra la parola: il bot si impegna con un hash suo...
+      const saleBot = ethers.id("sale del bot");
+      await sicura.connect(bot).impegna(calcolaImpegno(parola, saleBot, bot.address));
+      // ...ma non può rivelare prima di ATTESA_MINIMA blocchi, e intanto la rivela dello studente passa.
+      await expect(sicura.connect(bot).rivela(parola, saleBot)).to.be.revertedWithCustomError(
+        sicura,
+        "RivelazioneTroppoPresto",
+      );
+      await expect(sicura.connect(studente).rivela(parola, sale))
+        .to.emit(sicura, "TagliaVinta")
+        .withArgs(studente.address, PREMIO);
+
+      await aspettaAttesa();
+      await expect(sicura.connect(bot).rivela(parola, saleBot)).to.be.revertedWithCustomError(
+        sicura,
+        "TagliaGiaVinta",
+      );
+    });
+
+    it("rischio residuo: se la rivela dello studente resta in attesa per ATTESA_MINIMA blocchi, il bot vince", async function () {
+      const { studente, bot, parola, sicura, sale, impegnoStudente } =
+        await networkHelpers.loadFixture(tagliaFixture);
+      await sicura.connect(studente).impegna(impegnoStudente);
+      await aspettaAttesa();
+
+      // Il bot ha visto la parola nella rivela in attesa dello studente, che però non viene inclusa
+      // (per esempio per una commissione troppo bassa) per tutta l'attesa del bot.
+      const saleBot = ethers.id("sale del bot");
+      await sicura.connect(bot).impegna(calcolaImpegno(parola, saleBot, bot.address));
+      await aspettaAttesa();
+      await expect(sicura.connect(bot).rivela(parola, saleBot))
+        .to.emit(sicura, "TagliaVinta")
+        .withArgs(bot.address, PREMIO);
+
+      await expect(sicura.connect(studente).rivela(parola, sale)).to.be.revertedWithCustomError(
+        sicura,
+        "TagliaGiaVinta",
+      );
+    });
+
     it("il bot che copia impegno e rivelazione dello studente riceve ImpegnoNonValido", async function () {
       const { studente, bot, parola, sicura, sale, impegnoStudente } =
         await networkHelpers.loadFixture(tagliaFixture);
@@ -98,6 +180,7 @@ describe("Taglia e Cassaforte", function () {
 
       // Il bot copia l'hash dallo storage o dalla transazione dello studente...
       await sicura.connect(bot).impegna(impegnoStudente);
+      await aspettaAttesa();
       // ...e poi la parola e il sale dalla rivelazione: l'hash però contiene msg.sender.
       await expect(sicura.connect(bot).rivela(parola, sale)).to.be.revertedWithCustomError(
         sicura,
@@ -125,6 +208,7 @@ describe("Taglia e Cassaforte", function () {
         ),
       );
       await sicura.connect(studente).impegna(impegno);
+      await aspettaAttesa();
 
       await expect(sicura.connect(studente).rivela(sbagliata, sale)).to.be.revertedWithCustomError(
         sicura,
@@ -143,7 +227,8 @@ describe("Taglia e Cassaforte", function () {
       expect(hash).to.equal(impegnoStudente);
       expect(blocco).to.equal(BigInt(ricevuta!.blockNumber));
 
-      // Con l'automine rivela è nel blocco dopo quello di impegna.
+      // Con l'automine rivela finisce nel blocco impegno.blocco + ATTESA_MINIMA.
+      await aspettaAttesa();
       await expect(sicura.connect(studente).rivela(parola, sale))
         .to.emit(sicura, "TagliaVinta")
         .withArgs(studente.address, PREMIO);
@@ -156,6 +241,7 @@ describe("Taglia e Cassaforte", function () {
         ethers.AbiCoder.defaultAbiCoder().encode(["bytes32", "bytes32", "address"], [parola, saleBot, bot.address]),
       );
       await sicura.connect(bot).impegna(impegnoBot);
+      await aspettaAttesa();
       await expect(sicura.connect(bot).rivela(parola, saleBot)).to.be.revertedWithCustomError(
         sicura,
         "TagliaGiaVinta",
@@ -184,6 +270,7 @@ describe("Taglia e Cassaforte", function () {
       const { studente, bot, parola, sicura, sale, impegnoStudente } =
         await networkHelpers.loadFixture(tagliaFixture);
       await sicura.connect(studente).impegna(impegnoStudente);
+      await aspettaAttesa();
       await sicura.connect(studente).rivela(parola, sale);
 
       await expect(sicura.connect(studente).ritira()).to.changeEtherBalances(

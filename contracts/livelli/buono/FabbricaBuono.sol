@@ -84,11 +84,13 @@ contract FabbricaBuono is ILivello {
     }
 
     /// @notice true se il fondo dei buoni è stato svuotato.
-    /// @dev Il secondo parametro (studente) non serve a questo livello, quindi non ha nome.
+    /// @dev Il secondo parametro (studente) non serve a questo livello, quindi non ha nome. Non si
+    ///      chiede saldo 0: chiunque può forzare qualche wei nell'istanza con selfdestruct, e la firma
+    ///      riusata preleva a passi di importo, quindi lascerebbe quel resto e non vincerebbe mai.
     /// @param istanza Indirizzo del BuonoFirmato da controllare.
-    /// @return true se il saldo dell'istanza è 0.
+    /// @return true se nell'istanza resta meno di un buono (saldo minore di importo).
     function verifica(address istanza, address) external view returns (bool) {
-        return istanza.balance == 0;
+        return istanza.balance < importo;
     }
 
     /// @notice Nome leggibile del livello.

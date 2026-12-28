@@ -82,6 +82,13 @@ export async function deployContratti(ethers: HardhatEthers) {
   });
   await tagliaSicura.waitForDeployment();
 
+  // 7. Per ultimo il docente rinuncia al ruolo di amministratore di Attestato: da qui in poi nessuno
+  // può più dare CONIATORE ad altri, quindi solo Gauntlet conia, e solo dopo una consegna riuscita.
+  // È l'ultima transazione apposta: messa prima, sposterebbe gli indirizzi di tutti i contratti
+  // successivi (dipendono dal numero di transazioni del docente) e indirizzi.json cambierebbe.
+  const txRinuncia = await attestato.renounceRole(await attestato.DEFAULT_ADMIN_ROLE(), docente.address);
+  await txRinuncia.wait();
+
   return {
     attestato,
     gauntlet,

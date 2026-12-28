@@ -87,6 +87,22 @@ describe("Flusso completo", function () {
     }
   });
 
+  it("dopo il deploy nessuno è amministratore di Attestato: il docente non può più dare CONIATORE", async function () {
+    const { attestato, gauntlet } = await networkHelpers.loadFixture(deployFixture);
+    const [docente] = await ethers.getSigners();
+    const ADMIN = await attestato.DEFAULT_ADMIN_ROLE();
+    const CONIATORE = await attestato.CONIATORE();
+
+    expect(await attestato.hasRole(ADMIN, docente.address)).to.equal(false);
+    expect(await attestato.hasRole(CONIATORE, gauntlet)).to.equal(true);
+    await expect(attestato.connect(docente).grantRole(CONIATORE, docente.address))
+      .to.be.revertedWithCustomError(attestato, "AccessControlUnauthorizedAccount")
+      .withArgs(docente.address, ADMIN);
+    await expect(attestato.connect(docente).conia(docente.address, 0))
+      .to.be.revertedWithCustomError(attestato, "AccessControlUnauthorizedAccount")
+      .withArgs(docente.address, CONIATORE);
+  });
+
   it("lo studente risolve i quattro livelli e ottiene 400 punti e 4 attestati", async function () {
     const { gauntlet, attestato, studente, creaIstanza, livelli } =
       await networkHelpers.loadFixture(deployFixture);

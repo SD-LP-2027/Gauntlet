@@ -102,6 +102,17 @@ describe("Livello 3 - Il Buono firmato", function () {
       await expect(buono.riscatta(destinatario.address, IMPORTO, firma)).to.be.revertedWith("Invio fallito");
     });
 
+    it("1 wei forzato da un estraneo non blocca la soluzione: resta meno di un buono e verifica è true", async function () {
+      const { fabbrica, docente, studente, indirizzo } = await networkHelpers.loadFixture(conIstanzaFixture);
+
+      // Un estraneo (qui il n. 0) forza 1 wei con selfdestruct (la tecnica del livello 4).
+      await ethers.deployContract("Forzatore", [indirizzo], { signer: docente, value: 1n });
+      expect(await riusaFirma(ethers, indirizzo)).to.equal(9);
+
+      expect(await ethers.provider.getBalance(indirizzo)).to.equal(1n);
+      expect(await fabbrica.verifica(indirizzo, studente.address)).to.equal(true);
+    });
+
     it("riusaFirma lancia un errore se l'istanza non ha eventi BuonoRiscattato", async function () {
       const { docente } = await networkHelpers.loadFixture(fabbricaFixture);
       const vuoto = await ethers.deployContract("BuonoFirmato", [docente.address]);
