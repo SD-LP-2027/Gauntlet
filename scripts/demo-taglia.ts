@@ -1,7 +1,14 @@
 import { network } from "hardhat";
 
 import { avviaBot } from "./bot-frontrunner.js";
-import { controllaVincitore, motivoRevert, preparaTaglie, stampaBlocco, stampaRiepilogo } from "./comune-taglia.js";
+import {
+  INTERVALLO_NODO_MS,
+  controllaVincitore,
+  motivoRevert,
+  preparaTaglie,
+  stampaBlocco,
+  stampaRiepilogo,
+} from "./comune-taglia.js";
 
 const { ethers } = await network.create();
 
@@ -47,18 +54,27 @@ try {
   await stampaBlocco(ethers, bot.address);
   console.log("  L'hash contiene l'indirizzo dello studente: a nome del bot non serve a niente.");
 
+  // rivela è accettata solo da impegno.blocco + ATTESA_MINIMA: si invia subito dopo il blocco
+  // precedente, così finisce proprio nel primo blocco valido.
+  const attesa = await sicura.ATTESA_MINIMA();
+  const [, bloccoImpegno] = await sicura.impegni(studente.address);
+  console.log(`  Lo studente aspetta ${attesa} blocchi prima di rivelare (ATTESA_MINIMA).`);
+  while (BigInt(await ethers.provider.getBlockNumber()) < bloccoImpegno + attesa - 1n) {
+    await aspettaBlocco();
+  }
+
   console.log("\n  Passo 2. Lo studente invia rivela(parola, sale): ora la parola è in chiaro.");
   await sicura.connect(studente).rivela(parola, sale, commissioni);
   await aspettaBlocco();
   await stampaBlocco(ethers, bot.address);
   await controllaVincitore(sicura, studente.address, "STUDENTE");
   console.log(`  Il bot fallisce con: ${await motivoRevert(sicura.connect(bot).rivela.staticCall(parola, sale))}`);
-  console.log("  Il commit-reveal non impedisce il sorpasso: lo rende inutile.");
+  console.log("  Il commit-reveal non impedisce il sorpasso: lo rende inutile, a meno che la rivela resti in attesa per 3 blocchi o più.");
 
   await stampaRiepilogo(ethers, taglie);
 } finally {
   // Il nodo torna come prima, anche se la demo si è fermata con un errore.
-  await ethers.provider.send("evm_setIntervalMining", [0]);
+  await ethers.provider.send("evm_setIntervalMining", [INTERVALLO_NODO_MS]);
   await ethers.provider.send("evm_setAutomine", [true]);
   await botAttivo.ferma();
 }

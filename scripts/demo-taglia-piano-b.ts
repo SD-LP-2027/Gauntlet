@@ -3,6 +3,7 @@ import { network } from "hardhat";
 
 import { copiaTransazione } from "./bot-frontrunner.js";
 import {
+  INTERVALLO_NODO_MS,
   abbrevia,
   controllaVincitore,
   motivoRevert,
@@ -31,8 +32,9 @@ async function copiaEMina(originale: TransactionResponse): Promise<void> {
 }
 
 try {
-  // Senza automine le transazioni restano in attesa fino a evm_mine.
+  // Senza automine e senza blocchi a intervallo le transazioni restano in attesa fino a evm_mine.
   await ethers.provider.send("evm_setAutomine", [false]);
+  await ethers.provider.send("evm_setIntervalMining", [0]);
 
   console.log("\n=== SCENARIO 1: TagliaIngenua ===");
   console.log("  Lo studente invia rispondi(parola): la parola è in chiaro nella transazione.");
@@ -46,13 +48,21 @@ try {
   await copiaEMina(await sicura.connect(studente).impegna(impegno, commissioni));
   console.log("  L'hash contiene l'indirizzo dello studente: a nome del bot non serve a niente.");
 
+  // rivela è accettata solo da impegno.blocco + ATTESA_MINIMA: si creano a mano i blocchi che mancano.
+  const attesa = await sicura.ATTESA_MINIMA();
+  console.log(`  Lo studente aspetta ${attesa} blocchi prima di rivelare (ATTESA_MINIMA).`);
+  for (let blocco = 1n; blocco < attesa; blocco++) {
+    await ethers.provider.send("evm_mine", []);
+  }
+
   console.log("\n  Passo 2. Lo studente invia rivela(parola, sale): ora la parola è in chiaro.");
   await copiaEMina(await sicura.connect(studente).rivela(parola, sale, commissioni));
   await controllaVincitore(sicura, studente.address, "STUDENTE");
   console.log(`  Il bot fallisce con: ${await motivoRevert(sicura.connect(bot).rivela.staticCall(parola, sale))}`);
-  console.log("  Il commit-reveal non impedisce il sorpasso: lo rende inutile.");
+  console.log("  Il commit-reveal non impedisce il sorpasso: lo rende inutile, a meno che la rivela resti in attesa per 3 blocchi o più.");
 
   await stampaRiepilogo(ethers, taglie);
 } finally {
+  await ethers.provider.send("evm_setIntervalMining", [INTERVALLO_NODO_MS]);
   await ethers.provider.send("evm_setAutomine", [true]);
 }

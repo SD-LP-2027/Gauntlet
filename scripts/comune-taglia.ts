@@ -2,6 +2,13 @@ import type { HardhatEthers } from "@nomicfoundation/hardhat-ethers/types";
 
 import { leggiParolaSegreta } from "./laboratorio/leggi-storage.js";
 
+/**
+ * Intervallo tra un blocco e l'altro di npx hardhat node, in millisecondi: deve restare uguale a
+ * mining.interval della rete "node" in hardhat.config.ts. Le demo cambiano il mining e alla fine lo
+ * rimettono a questo valore, così il nodo continua a produrre blocchi da solo.
+ */
+export const INTERVALLO_NODO_MS = 2000;
+
 /** Accorcia un hash o un indirizzo, così si legge bene a schermo. */
 export function abbrevia(esadecimale: string): string {
   return `${esadecimale.slice(0, 6)}…${esadecimale.slice(-4)}`;
