@@ -315,11 +315,11 @@ export default function Profilo({ indirizzo, contratti, signer }) {
         <Scheda titolo="Matricola" icona={IdCard}>
           <div className="space-y-5">
             <Messaggio tono="info" icona={ShieldCheck}>
-              La matricola è l'unico dato personale di Gauntlet e non va mai sulla blockchain: resta solo sul server del
-              corso (backend/data/registro.json), collegata al tuo indirizzo. Sulla catena ci sono solo il tuo
-              indirizzo, i punti e gli attestati, che sono pubblici e non si possono cancellare. La matricola invece
-              puoi cancellarla quando vuoi (diritto alla cancellazione, GDPR). Solo il docente può leggere l'elenco
-              completo.
+              La matricola non va mai sulla blockchain: resta solo sul server del corso (backend/data/registro.json),
+              collegata al tuo indirizzo, e puoi cancellarla quando vuoi (diritto alla cancellazione, GDPR). Anche il
+              tuo indirizzo è un dato personale, pseudonimo: da solo non dice chi sei, ma chi lo collega a te vede i
+              tuoi punti e attestati, che sulla catena sono pubblici e non si possono cancellare. Per questo il
+              registro che collega indirizzo e matricola resta fuori catena e solo il docente può leggerlo.
             </Messaggio>
             {matricola !== null && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bordo bg-fondo px-4 py-3">
