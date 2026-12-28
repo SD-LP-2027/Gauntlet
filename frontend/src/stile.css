@@ -1,116 +1,83 @@
-/* Stile semplice e leggibile del frontend di Gauntlet (niente grafica curata). */
+/* Tema di Gauntlet: colori e font si definiscono solo qui, le pagine usano le classi di Tailwind. */
 
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: #1f2328;
-  background: #f6f8fa;
+@import "tailwindcss";
+
+/* Ogni variabile crea le sue classi: --color-viola dà bg-viola, text-viola, border-viola… */
+@theme {
+  /* Colori presi dal logo. */
+  --color-fondo: #0b0716;
+  --color-superficie: #140d26;
+  --color-bordo: #2a1f4a;
+  --color-viola: #8b5cf6;
+  --color-viola-scuro: #6d28d9;
+  --color-ciano: #22d3ee;
+  --color-testo: #ede9fe;
+  --color-testo-tenue: #a5a1c2;
+
+  /* Colori degli stati. */
+  --color-successo: #34d399;
+  --color-errore: #fb7185;
+  --color-attenzione: #fbbf24;
+
+  /* Podio della classifica. */
+  --color-oro: #fbbf24;
+  --color-argento: #cbd5e1;
+  --color-bronzo: #e08e56;
+
+  /* Font installati da npm e importati in main.jsx. */
+  --font-titolo: "Orbitron Variable", sans-serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
 }
 
-button {
-  font: inherit;
-  padding: 0.4rem 0.9rem;
-  cursor: pointer;
-}
+@layer base {
+  /* Anche le parti disegnate dal browser (barre di scorrimento) sono scure. */
+  html {
+    color-scheme: dark;
+  }
 
-button:disabled {
-  cursor: default;
-}
+  /* Due aloni in alto, viola e ciano, sopra il colore di fondo. */
+  body {
+    @apply min-h-screen bg-fondo font-sans text-testo;
+    background-image: radial-gradient(50rem 30rem at 20% -10rem, rgb(139 92 246 / 0.22), transparent),
+      radial-gradient(40rem 25rem at 90% -10rem, rgb(34 211 238 / 0.12), transparent);
+    background-repeat: no-repeat;
+  }
 
-/* Barra in alto: titolo, menu, indirizzo e pulsante Esci. */
-.intestazione {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.6rem 1rem;
-  background: #24292f;
-  color: #ffffff;
-}
+  h1,
+  h2,
+  h3 {
+    @apply font-titolo;
+  }
 
-.intestazione h1 {
-  margin: 0;
-  font-size: 1.3rem;
-}
+  /* Chi naviga con la tastiera vede sempre dove si trova. */
+  :is(a, button, input, textarea):focus-visible {
+    @apply outline-2 outline-offset-2 outline-ciano;
+  }
 
-.menu {
-  display: flex;
-  gap: 0.4rem;
-}
+  button:not(:disabled) {
+    cursor: pointer;
+  }
 
-/* La voce della pagina attuale è evidenziata. */
-.menu button.attiva {
-  font-weight: bold;
-  text-decoration: underline;
-}
+  input,
+  textarea {
+    @apply rounded-lg border border-bordo bg-fondo px-3 py-2 text-testo;
+  }
 
-.utente {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
+  /* Tabelle: solo linee orizzontali, intestazioni piccole e tenui. */
+  table {
+    @apply w-full text-left text-sm;
+  }
 
-/* Indirizzi e hash sono lunghi: vanno a capo dove serve. */
-.indirizzo,
-.hash {
-  font-family: monospace;
-  word-break: break-all;
-}
+  th {
+    @apply border-b border-bordo px-3 py-2 text-xs font-semibold tracking-wider text-testo-tenue uppercase;
+  }
 
-/* Contenuto della pagina, centrato. */
-.contenuto {
-  max-width: 50rem;
-  margin: 2rem auto;
-  padding: 0 1rem;
-}
+  td {
+    @apply border-b border-bordo px-3 py-3;
+  }
 
-.nota {
-  color: #57606a;
-  font-size: 0.9rem;
-}
-
-/* Tabelle: livelli, matricole e classifica. */
-table {
-  margin-top: 0.6rem;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 0.4rem 0.6rem;
-  border: 1px solid #d0d7de;
-  text-align: left;
-}
-
-/* Messaggi di errore (anche quello della rete sbagliata). */
-.errore {
-  padding: 0.6rem 0.9rem;
-  border: 1px solid #cf222e;
-  border-radius: 4px;
-  background: #ffebe9;
-  color: #82071e;
-}
-
-/* I tre stati del componente StatoTransazione. */
-.transazione {
-  margin-top: 0.6rem;
-  padding: 0.4rem 0.8rem;
-  border-radius: 4px;
-}
-
-.transazione-attesa {
-  background: #fff8c5;
-  color: #4d2d00;
-}
-
-.transazione-confermata {
-  background: #dafbe1;
-  color: #116329;
-}
-
-.transazione-errore {
-  background: #ffebe9;
-  color: #82071e;
+  tbody tr:last-child td {
+    @apply border-b-0;
+  }
 }

@@ -1,6 +1,31 @@
 import { isAddress } from "ethers";
+import {
+  CirclePause,
+  CirclePlay,
+  Eye,
+  GraduationCap,
+  Layers,
+  Pause,
+  Play,
+  Plus,
+  Power,
+  PowerOff,
+  RefreshCw,
+  Users,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import StatoTransazione, { descriviErrore, eseguiTransazione } from "../componenti/StatoTransazione.jsx";
+import {
+  Comparsa,
+  Etichetta,
+  Indirizzo,
+  Messaggio,
+  Pulsante,
+  Scheda,
+  Scheletro,
+  StatoVuoto,
+  TitoloPagina,
+} from "../componenti/ui.jsx";
 import { richiesta } from "../servizi/api.js";
 
 /**
@@ -101,92 +126,181 @@ export default function Docente({ indirizzo, contratti, signer }) {
   const inAttesa = stato?.stato === "in attesa";
 
   return (
-    <section>
-      <h2>Docente</h2>
-      <button onClick={aggiorna}>Aggiorna</button>
-      {errore && <p className="errore">{errore}</p>}
-      <StatoTransazione stato={stato} />
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <TitoloPagina
+          titolo="Docente"
+          icona={GraduationCap}
+          sottotitolo="Gestione dei livelli, della pausa e delle matricole."
+        />
+        <Pulsante variante="secondario" icona={RefreshCw} onClick={aggiorna}>
+          Aggiorna
+        </Pulsante>
+      </div>
+      {errore && <Messaggio tono="errore">{errore}</Messaggio>}
 
       {dati === null ? (
-        !errore && <p>Lettura dei livelli…</p>
+        !errore && (
+          <div role="status" aria-label="Lettura dei livelli…" className="space-y-6">
+            <Scheletro className="h-32" />
+            <Scheletro className="h-72" />
+          </div>
+        )
       ) : (
         <>
-          <h3>Livelli</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Id</th>
-                <th>Nome</th>
-                <th>Fabbrica</th>
-                <th>Stato</th>
-                <th>Azione</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dati.livelli.map((livello) => (
-                <tr key={livello.id.toString()}>
-                  <td>{livello.id.toString()}</td>
-                  <td>{livello.nome}</td>
-                  <td className="indirizzo">{livello.fabbrica}</td>
-                  <td>{livello.attivo ? "attivo" : "non attivo"}</td>
-                  <td>
-                    <button
-                      onClick={() => esegui(() => impostaAttivo(livello.id, !livello.attivo))}
-                      disabled={inAttesa}
-                    >
-                      {livello.attivo ? "Disattiva" : "Attiva"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Comparsa>
+            <Scheda titolo="Pausa" icona={Pause}>
+              <div className="flex flex-wrap items-center gap-4">
+                {dati.inPausa ? (
+                  <CirclePause className="size-12 shrink-0 text-attenzione" aria-hidden="true" />
+                ) : (
+                  <CirclePlay className="size-12 shrink-0 text-successo" aria-hidden="true" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 font-titolo text-lg font-bold">
+                    Gauntlet è{" "}
+                    <Etichetta tono={dati.inPausa ? "attenzione" : "successo"}>
+                      {dati.inPausa ? "in pausa" : "attivo"}
+                    </Etichetta>
+                  </p>
+                  <p className="mt-1 text-sm text-testo-tenue">
+                    La pausa blocca la creazione (creaIstanza) e la consegna (consegna) delle istanze.
+                  </p>
+                </div>
+                <Pulsante
+                  variante={dati.inPausa ? "primario" : "pericolo"}
+                  icona={dati.inPausa ? Play : Pause}
+                  onClick={() => esegui(cambiaPausa)}
+                  disabled={inAttesa}
+                  grande
+                >
+                  {dati.inPausa ? "Riprendi" : "Pausa"}
+                </Pulsante>
+              </div>
+            </Scheda>
+          </Comparsa>
 
-          <h3>Registra livello</h3>
-          <label>
-            Indirizzo della fabbrica:{" "}
-            <input size="44" value={fabbrica} onChange={(evento) => setFabbrica(evento.target.value)} />
-          </label>{" "}
-          <button onClick={() => esegui(registra)} disabled={inAttesa}>
-            Registra
-          </button>
-          <p className="nota">
-            Se compare "execution reverted (no data present; likely require(false) occurred", a quell'indirizzo c'è un
-            contratto che non è una fabbrica di livelli.
-          </p>
+          <Comparsa ordine={1}>
+            <Scheda titolo="Livelli" icona={Layers}>
+              {dati.livelli.length === 0 ? (
+                <StatoVuoto icona={Layers}>Nessun livello registrato.</StatoVuoto>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Id</th>
+                        <th>Nome</th>
+                        <th>Fabbrica</th>
+                        <th>Stato</th>
+                        <th>Azione</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dati.livelli.map((livello) => (
+                        <tr key={livello.id.toString()}>
+                          <td className="font-titolo font-bold">{livello.id.toString()}</td>
+                          <td className="font-medium whitespace-nowrap">{livello.nome}</td>
+                          <td>
+                            <Indirizzo valore={livello.fabbrica} />
+                          </td>
+                          <td className="whitespace-nowrap">
+                            <Etichetta tono={livello.attivo ? "successo" : "errore"}>
+                              {livello.attivo ? "attivo" : "disattivato"}
+                            </Etichetta>
+                          </td>
+                          <td>
+                            <Pulsante
+                              variante={livello.attivo ? "pericolo" : "secondario"}
+                              icona={livello.attivo ? PowerOff : Power}
+                              onClick={() => esegui(() => impostaAttivo(livello.id, !livello.attivo))}
+                              disabled={inAttesa}
+                            >
+                              {livello.attivo ? "Disattiva" : "Attiva"}
+                            </Pulsante>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Scheda>
+          </Comparsa>
 
-          <h3>Pausa</h3>
-          <p>
-            Gauntlet è {dati.inPausa ? "in pausa" : "attivo"}.{" "}
-            <button onClick={() => esegui(cambiaPausa)} disabled={inAttesa}>
-              {dati.inPausa ? "Riprendi" : "Pausa"}
-            </button>
-          </p>
-          <p className="nota">La pausa blocca la creazione (creaIstanza) e la consegna (consegna) delle istanze.</p>
+          <Comparsa ordine={2}>
+            <Scheda titolo="Registra livello" icona={Plus}>
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="min-w-0 flex-1 basis-72 text-sm text-testo-tenue">
+                    Indirizzo della fabbrica:
+                    <input
+                      value={fabbrica}
+                      onChange={(evento) => setFabbrica(evento.target.value)}
+                      className="mt-1.5 block w-full font-mono text-base"
+                    />
+                  </label>
+                  <Pulsante icona={Plus} onClick={() => esegui(registra)} disabled={inAttesa}>
+                    Registra
+                  </Pulsante>
+                </div>
+                <Messaggio tono="info">
+                  Se compare "execution reverted (no data present; likely require(false) occurred", a quell'indirizzo
+                  c'è un contratto che non è una fabbrica di livelli.
+                </Messaggio>
+              </div>
+            </Scheda>
+          </Comparsa>
         </>
       )}
 
-      <h3>Matricole</h3>
-      <button onClick={mostraMatricole}>Mostra matricole</button>
-      {erroreMatricole && <p className="errore">{erroreMatricole}</p>}
-      {matricole?.length === 0 && <p>Nessuna matricola registrata.</p>}
-      {matricole?.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Indirizzo</th>
-              <th>Matricola</th>
-            </tr>
-          </thead>
-          <tbody>
-            {matricole.map((riga) => (
-              <tr key={riga.indirizzo}>
-                <td className="indirizzo">{riga.indirizzo}</td>
-                <td>{riga.matricola}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <Comparsa ordine={3}>
+        <Scheda
+          titolo="Matricole"
+          icona={Users}
+          azioni={
+            <Pulsante variante="secondario" icona={Eye} onClick={mostraMatricole}>
+              Mostra matricole
+            </Pulsante>
+          }
+        >
+          {erroreMatricole && <Messaggio tono="errore">{erroreMatricole}</Messaggio>}
+          {matricole === null && !erroreMatricole && (
+            <p className="text-sm text-testo-tenue">
+              Sono dati personali: si leggono dal server solo quando premi il pulsante.
+            </p>
+          )}
+          {matricole?.length === 0 && <StatoVuoto icona={Users}>Nessuna matricola registrata.</StatoVuoto>}
+          {matricole?.length > 0 && (
+            <div className="overflow-x-auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Indirizzo</th>
+                    <th>Matricola</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {matricole.map((riga) => (
+                    <tr key={riga.indirizzo}>
+                      <td>
+                        <Indirizzo valore={riga.indirizzo} />
+                      </td>
+                      <td className="font-mono">{riga.matricola}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Scheda>
+      </Comparsa>
+
+      {/* Resta in fondo alla finestra: si vede da qualunque scheda sia partita la transazione. */}
+      {stato && (
+        <div className="sticky bottom-4 z-10 rounded-xl bg-superficie shadow-lg shadow-black/40">
+          <StatoTransazione stato={stato} />
+        </div>
       )}
     </section>
   );

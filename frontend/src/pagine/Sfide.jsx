@@ -1,6 +1,22 @@
+import { CheckCircle2, ChevronDown, ChevronUp, Hammer, Plus, Send, Swords, Target } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Contract, formatEther } from "ethers";
 import StatoTransazione, { eseguiTransazione } from "../componenti/StatoTransazione.jsx";
+import {
+  BarraAvanzamento,
+  Comparsa,
+  Etichetta,
+  IconaLivello,
+  Indirizzo,
+  Messaggio,
+  Pulsante,
+  Scheda,
+  Scheletro,
+  StatoVuoto,
+  TitoloPagina,
+  VULNERABILITA_LIVELLI,
+} from "../componenti/ui.jsx";
 import { descrizioneDi } from "../livelli/descrizioni.js";
 
 /**
@@ -23,6 +39,59 @@ const MESSAGGI_ERRORI = {
   EnforcedPause: "Gauntlet è in pausa: riprova più tardi.",
   ImportoErrato: "Importo errato per creare l'istanza.",
 };
+
+/** I tre passi di una sfida, mostrati in cima alla pagina. */
+const PASSI = [
+  { Icona: Plus, titolo: "Crea", testo: "Crea l'istanza del livello: è solo tua." },
+  { Icona: Hammer, titolo: "Attacca", testo: "Attaccala con Hardhat o Remix usando il tuo account." },
+  { Icona: Send, titolo: "Consegna", testo: "Poi premi Consegna: Gauntlet controlla se è risolta." },
+];
+
+/** Quante istanze si vedono prima di premere "Mostra tutte". */
+const ISTANZE_VISIBILI = 3;
+
+/** Coriandoli della festa: 16 punti che partono dal centro della scheda in tutte le direzioni. */
+const COLORI_CORIANDOLI = ["bg-viola", "bg-ciano", "bg-successo", "bg-oro"];
+const CORIANDOLI = Array.from({ length: 16 }, (_, numero) => {
+  const angolo = (numero * Math.PI) / 8;
+  return {
+    numero,
+    x: Math.cos(angolo) * (numero % 2 === 0 ? 220 : 150),
+    y: Math.sin(angolo) * (numero % 2 === 0 ? 220 : 150),
+    colore: COLORI_CORIANDOLI[numero % COLORI_CORIANDOLI.length],
+  };
+});
+
+/**
+ * Piccola festa sopra la scheda del livello, una volta sola, dopo una consegna riuscita.
+ *
+ * @returns {JSX.Element | null} null se il sistema chiede movimento ridotto.
+ */
+function Festa() {
+  const fermo = useReducedMotion();
+  if (fermo) {
+    return null;
+  }
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+      <motion.div
+        className="absolute inset-0 rounded-2xl border-2 border-successo"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 1, 0], scale: [1, 1.03, 1] }}
+        transition={{ duration: 1.2 }}
+      />
+      {CORIANDOLI.map(({ numero, x, y, colore }) => (
+        <motion.span
+          key={numero}
+          className={`absolute size-2.5 rounded-sm ${colore}`}
+          initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }}
+          animate={{ x, y, opacity: 0, rotate: 200 }}
+          transition={{ duration: 1.2, ease: "easeOut" }}
+        />
+      ))}
+    </div>
+  );
+}
 
 /**
  * Sostituisce il nome tecnico dell'errore con un messaggio chiaro. Gli altri stati, e gli
@@ -102,6 +171,8 @@ export default function Sfide({ indirizzo, contratti, signer }) {
   const [transazioni, setTransazioni] = useState({});
   // Esito dell'ultima consegna di ogni istanza: { riuscita, testo }. Chiave: l'indirizzo dell'istanza.
   const [esiti, setEsiti] = useState({});
+  // Livelli di cui si vedono tutte le istanze e non solo le prime 3. Chiave: l'id del livello.
+  const [aperti, setAperti] = useState({});
 
   /** Legge (o rilegge) tutti i dati della pagina. */
   async function carica() {
@@ -187,58 +258,169 @@ export default function Sfide({ indirizzo, contratti, signer }) {
   function mostraIstanza(livello, istanza) {
     const esito = esiti[istanza.indirizzo];
     return (
-      <li key={istanza.indirizzo}>
-        <p>
-          <span className="indirizzo">{istanza.indirizzo}</span> – {istanza.consegnata ? "consegnata" : "da consegnare"}
-        </p>
-        {!istanza.consegnata && (
-          <button onClick={() => consegna(livello, istanza.indirizzo)} disabled={inAttesa(istanza.indirizzo)}>
-            Consegna
-          </button>
-        )}
+      <li key={istanza.indirizzo} className="space-y-3 rounded-xl border border-bordo bg-superficie p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 space-y-2">
+            <Indirizzo valore={istanza.indirizzo} completo />
+            <div>
+              <Etichetta tono={istanza.consegnata ? "successo" : "attenzione"}>
+                {istanza.consegnata ? "consegnata" : "da consegnare"}
+              </Etichetta>
+            </div>
+          </div>
+          {!istanza.consegnata && (
+            <Pulsante
+              variante="secondario"
+              icona={Send}
+              onClick={() => consegna(livello, istanza.indirizzo)}
+              caricamento={inAttesa(istanza.indirizzo)}
+            >
+              Consegna
+            </Pulsante>
+          )}
+        </div>
         <StatoTransazione stato={transazioni[istanza.indirizzo]} />
-        {esito && <p className={esito.riuscita ? "" : "errore"}>{esito.testo}</p>}
+        {esito && <Messaggio tono={esito.riuscita ? "successo" : "errore"}>{esito.testo}</Messaggio>}
       </li>
     );
   }
 
-  /** Disegna un livello con la sua sfida e le istanze dello studente. */
-  function mostraLivello(livello) {
-    const chiave = `crea-${livello.id}`;
+  /** Disegna l'area "Le tue istanze" di un livello: le prime 3, o tutte se lo studente lo chiede. */
+  function mostraIstanze(livello) {
+    const aperto = aperti[livello.id] === true;
+    const visibili = aperto ? livello.istanze : livello.istanze.slice(0, ISTANZE_VISIBILI);
     return (
-      <article key={livello.id}>
-        <h3>{livello.nome}</h3>
-        <p>
-          {`${livello.punti} punti · costo di un'istanza: ${formatEther(livello.costo)} ETH`}
-          {livello.risolto && <strong> · Risolto</strong>}
-        </p>
-        {livello.sfida.split("\n\n").map((paragrafo) => (
-          <p key={paragrafo}>{paragrafo}</p>
-        ))}
-        <button onClick={() => creaIstanza(livello)} disabled={!livello.attivo || inAttesa(chiave)}>
-          Crea istanza
-        </button>
-        {!livello.attivo && <span> Livello disattivato</span>}
-        <StatoTransazione stato={transazioni[chiave]} />
-        {livello.istanze.length > 0 && (
-          <>
-            <h4>Le tue istanze</h4>
-            <ul>{livello.istanze.map((istanza) => mostraIstanza(livello, istanza))}</ul>
-          </>
+      <div className="mt-5 rounded-xl border border-bordo bg-fondo/60 p-4">
+        <h3 className="mb-3 text-sm font-semibold">Le tue istanze</h3>
+        <ul className="space-y-3">{visibili.map((istanza) => mostraIstanza(livello, istanza))}</ul>
+        {livello.istanze.length > ISTANZE_VISIBILI && (
+          <Pulsante
+            variante="secondario"
+            icona={aperto ? ChevronUp : ChevronDown}
+            onClick={() => setAperti((precedenti) => ({ ...precedenti, [livello.id]: !aperto }))}
+            className="mt-3 w-full"
+          >
+            {aperto ? "Mostra meno" : `Mostra tutte (${livello.istanze.length})`}
+          </Pulsante>
         )}
-      </article>
+      </div>
     );
   }
 
+  /** Disegna un livello con la sua sfida e le istanze dello studente. */
+  function mostraLivello(livello, posizione) {
+    const chiave = `crea-${livello.id}`;
+    // Slug per icona e vulnerabilità; undefined per un livello registrato dopo il deploy.
+    const slug = contratti.livelli.find(({ id }) => id === livello.id)?.slug;
+    // Cambia a ogni consegna riuscita: come key fa ripartire la festa.
+    const riuscite = livello.istanze.filter((istanza) => esiti[istanza.indirizzo]?.riuscita).length;
+    return (
+      <Comparsa key={livello.id} ordine={posizione + 2} className="relative">
+        {riuscite > 0 && <Festa key={riuscite} />}
+        <Scheda className={livello.risolto ? "ring-1 ring-successo/50 hover:shadow-successo/15" : ""}>
+          <div className="flex items-start gap-4">
+            <IconaLivello slug={slug} grande />
+            <div className="min-w-0 flex-1">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                {livello.nome}
+                {livello.risolto && <CheckCircle2 className="size-5 shrink-0 text-successo" aria-hidden="true" />}
+              </h2>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Etichetta tono="info">{`${livello.punti} punti`}</Etichetta>
+                <Etichetta>{`costo di un'istanza: ${formatEther(livello.costo)} ETH`}</Etichetta>
+                {livello.risolto && <Etichetta tono="successo">Risolto</Etichetta>}
+                {!livello.risolto && livello.attivo && <Etichetta tono="attenzione">Da risolvere</Etichetta>}
+                {!livello.attivo && <Etichetta tono="errore">Disattivato</Etichetta>}
+              </div>
+            </div>
+          </div>
+
+          {/* La vulnerabilità svela quasi la soluzione: si mostra solo a livello risolto. */}
+          {livello.risolto && VULNERABILITA_LIVELLI[slug] && (
+            <p className="mt-4 text-sm text-successo">Vulnerabilità: {VULNERABILITA_LIVELLI[slug]}</p>
+          )}
+
+          <div className="my-5 space-y-4 leading-relaxed">
+            {livello.sfida.split("\n\n").map((paragrafo) =>
+              paragrafo.includes("Obiettivo:") ? (
+                <div key={paragrafo} className="flex gap-3 rounded-xl border border-viola/40 bg-viola/10 p-4">
+                  <Target className="mt-1 size-5 shrink-0 text-ciano" aria-hidden="true" />
+                  <p>{paragrafo}</p>
+                </div>
+              ) : (
+                <p key={paragrafo}>{paragrafo}</p>
+              ),
+            )}
+          </div>
+
+          <Pulsante
+            icona={Plus}
+            onClick={() => creaIstanza(livello)}
+            disabled={!livello.attivo}
+            caricamento={inAttesa(chiave)}
+            grande
+            className="mb-3 w-full"
+          >
+            Crea istanza
+          </Pulsante>
+          <StatoTransazione stato={transazioni[chiave]} />
+          {livello.istanze.length > 0 && mostraIstanze(livello)}
+        </Scheda>
+      </Comparsa>
+    );
+  }
+
+  const numeroRisolti = livelli === null ? 0 : livelli.filter(({ risolto }) => risolto).length;
+
   return (
-    <section>
-      <h2>Sfide</h2>
-      <p className="nota">
-        Crea l'istanza, attaccala con Hardhat o Remix usando il tuo account, poi premi Consegna.
-      </p>
-      {errore && <p className="errore">{errore}</p>}
-      {livelli === null && !errore && <p>Caricamento delle sfide…</p>}
-      {livelli !== null && livelli.map(mostraLivello)}
+    <section className="space-y-6">
+      <TitoloPagina titolo="Sfide" icona={Swords} />
+
+      <Comparsa>
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {PASSI.map(({ Icona, titolo, testo }, indice) => (
+            <li key={titolo} className="flex items-start gap-3 rounded-2xl border border-bordo bg-superficie p-4">
+              <span className="rounded-lg bg-viola/15 p-2 text-ciano">
+                <Icona className="size-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-titolo text-sm font-bold">{`${indice + 1}. ${titolo}`}</p>
+                <p className="mt-1 text-sm text-testo-tenue">{testo}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Comparsa>
+
+      {errore && <Messaggio tono="errore">{errore}</Messaggio>}
+
+      {livelli === null && !errore && (
+        <div role="status" aria-label="Caricamento delle sfide…" className="space-y-6">
+          <Scheletro className="h-20" />
+          <div className="grid gap-6 xl:grid-cols-2">
+            <Scheletro className="h-96" />
+            <Scheletro className="h-96" />
+          </div>
+        </div>
+      )}
+
+      {livelli?.length === 0 && (
+        <Scheda>
+          <StatoVuoto icona={Swords}>Nessuna sfida: il docente non ha ancora registrato livelli.</StatoVuoto>
+        </Scheda>
+      )}
+      {livelli?.length > 0 && (
+        <>
+          <Comparsa ordine={1}>
+            <Scheda>
+              <p className="mb-3 font-titolo font-bold">{`${numeroRisolti} di ${livelli.length} risolte`}</p>
+              <BarraAvanzamento etichetta="Sfide risolte" valore={numeroRisolti} totale={livelli.length} />
+            </Scheda>
+          </Comparsa>
+          {/* items-start: una scheda con molte istanze non allunga quella accanto. */}
+          <div className="grid items-start gap-6 xl:grid-cols-2">{livelli.map(mostraLivello)}</div>
+        </>
+      )}
     </section>
   );
 }
