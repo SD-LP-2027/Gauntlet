@@ -1,6 +1,6 @@
 # Come si lavora su Gauntlet
 
-Il codice si scrive sempre con issue → branch → pull request → revisione dell'altro → merge. Su GitHub ci sono solo le issue di codice (#1–#16), ognuna con un solo responsabile; l'altro è il revisore. Il piano di progetto sta fuori dal repository.
+Il codice si scrive sempre con issue → branch → pull request → revisione dell'altro → merge. Su GitHub ci sono le issue di codice e quella della documentazione, ognuna con un solo responsabile; l'altro è il revisore. Il piano di progetto sta fuori dal repository.
 
 ## Protezione di main
 
@@ -27,7 +27,7 @@ Il repository SD-LP-2027/Gauntlet è pubblico, quindi i ruleset sono gratuiti. I
 10. **Merge:** "Squash and merge" con messaggio `Issue3 – Gauntlet: … (#<numero PR>)`; poi "Delete branch". Nel file Excel: stato "Fatta" e numero della PR.
 11. **Entrambi:** `git switch main && git pull`.
 
-**Regole:** una issue = un branch = una PR. Le attività d'esame del piano non hanno issue: se producono file nel repository (per esempio `docs/gdpr.md`), si aggiungono con una PR senza issue, titolo `A4 – …`, approvata dall'altro. Una PR non supera circa 400 righe modificate (esclusi file generati e lock). Non si modificano file di un'altra issue aperta senza accordo. Le PR che cambiano un'interfaccia aggiornano `docs/interfacce.md` nello stesso commit. Nessun segreto nel repository (`.env` ignorato).
+**Regole:** una issue = un branch = una PR. Le attività d'esame del piano non hanno issue: se producono file nel repository (per esempio le slide in `docs/slide/`), si aggiungono con una PR senza issue, titolo `A7 – …`, approvata dall'altro. Una PR non supera circa 400 righe modificate (esclusi file generati e lock). Non si modificano file di un'altra issue aperta senza accordo. Le PR che cambiano un'interfaccia aggiornano `docs/interfacce.md` nello stesso commit. Nessun segreto nel repository (`.env` ignorato).
 
 ## Revisione: cosa controlla il revisore
 
