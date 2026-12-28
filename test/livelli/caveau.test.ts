@@ -83,6 +83,18 @@ describe("Livello 1 - Il Caveau", function () {
       expect(await fabbrica.verifica(indirizzo, studente.address)).to.equal(true);
     });
 
+    it("1 wei forzato da un estraneo non blocca la soluzione: resta sotto SOGLIA_SVUOTATO e verifica è true", async function () {
+      const { fabbrica, studente, altro, indirizzo, ladro } = await networkHelpers.loadFixture(conIstanzaFixture);
+      expect(await fabbrica.SOGLIA_SVUOTATO()).to.equal(DEPOSITO);
+
+      // L'estraneo forza 1 wei con selfdestruct (la tecnica del livello 4).
+      await ethers.deployContract("Forzatore", [indirizzo], { signer: altro, value: 1n });
+      await ladro.attacca({ value: DEPOSITO });
+
+      expect(await ethers.provider.getBalance(indirizzo)).to.equal(1n);
+      expect(await fabbrica.verifica(indirizzo, studente.address)).to.equal(true);
+    });
+
     it("attacca con un importo diverso da DEPOSITO fa revert con ImportoErrato", async function () {
       const { ladro } = await networkHelpers.loadFixture(conIstanzaFixture);
 

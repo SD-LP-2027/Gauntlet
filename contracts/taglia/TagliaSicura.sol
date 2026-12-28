@@ -7,8 +7,8 @@ import {Cassaforte} from "./Cassaforte.sol";
 
 /// @title Taglia sicura
 /// @notice Taglia sulla Cassaforte con commit-reveal: prima si registra un impegno con impegna,
-///         poi, in un blocco successivo, si rivela la parola con rivela. Il premio si ritira con
-///         ritira.
+///         poi, almeno ATTESA_MINIMA blocchi dopo, si rivela la parola con rivela. Il premio si
+///         ritira con ritira.
 /// @dev L'impegno è keccak256(abi.encode(parola, sale, indirizzo)): contiene l'indirizzo, quindi
 ///      un bot non può riusare l'impegno o la rivelazione di un altro.
 contract TagliaSicura is ReentrancyGuard {
@@ -18,6 +18,13 @@ contract TagliaSicura is ReentrancyGuard {
         bytes32 hash;
         uint256 blocco;
     }
+
+    /// @notice Blocchi che devono passare tra l'impegno e la rivelazione: rivela è accettata solo
+    ///         da impegno.blocco + ATTESA_MINIMA in poi.
+    /// @dev Contro chi si impegna solo DOPO aver visto la parola in una rivela altrui ancora in
+    ///      attesa: deve aspettare ATTESA_MINIMA blocchi, e nel frattempo la rivela vera viene
+    ///      inclusa. Se la rivela vera resta in attesa per più blocchi, chi copia può ancora vincere.
+    uint256 public constant ATTESA_MINIMA = 3;
 
     /// @notice Cassaforte di cui bisogna trovare la parola segreta.
     Cassaforte public immutable cassaforte;
@@ -48,7 +55,7 @@ contract TagliaSicura is ReentrancyGuard {
     ///         suo impegno.
     error ImpegnoNonValido();
 
-    /// @notice Si rivela nello stesso blocco dell'impegno: bisogna aspettare un blocco successivo.
+    /// @notice Non sono ancora passati ATTESA_MINIMA blocchi dall'impegno.
     error RivelazioneTroppoPresto();
 
     /// @notice La parola rivelata non è quella della Cassaforte.
@@ -88,7 +95,7 @@ contract TagliaSicura is ReentrancyGuard {
         // PATTERN: Guard Check (L7)
         Impegno storage mio = impegni[msg.sender];
         if (mio.blocco == 0) revert ImpegnoNonValido();
-        if (block.number <= mio.blocco) revert RivelazioneTroppoPresto();
+        if (block.number < mio.blocco + ATTESA_MINIMA) revert RivelazioneTroppoPresto();
         // msg.sender dentro l'hash: un impegno copiato da un altro indirizzo non torna mai.
         if (keccak256(abi.encode(parola, sale, msg.sender)) != mio.hash) revert ImpegnoNonValido();
         if (!cassaforte.eGiusta(parola)) revert RispostaSbagliata();

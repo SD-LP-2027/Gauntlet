@@ -4,7 +4,7 @@
 
 Il contratto custodisce un fondo in ETH e paga i buoni firmati dal docente: chi presenta destinatario, importo e firma a `riscatta` fa partire il pagamento. Un buono da 0.0001 ether è già stato riscattato alla creazione della tua istanza, che ora ha 0.0009 ether.
 
-**Obiettivo:** porta a 0 il saldo dell'istanza, poi consegnala a Gauntlet. Non hai la chiave del docente e non ti serve. Il codice è pubblico: chiediti che cosa dice davvero la firma, e che cosa non dice.
+**Obiettivo:** svuota l'istanza (deve restare meno di un buono, cioè meno di 0.0001 ether), poi consegnala a Gauntlet. Non hai la chiave del docente e non ti serve. Il codice è pubblico: chiediti che cosa dice davvero la firma, e che cosa non dice.
 
 > Da qui in poi c'è la soluzione.
 

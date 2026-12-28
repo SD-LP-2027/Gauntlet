@@ -14,7 +14,7 @@ export const DESCRIZIONI = {
     sfida:
       "Il Caveau custodisce gli ETH di chi li deposita: con deposita versi, con preleva riprendi tutto il tuo saldo. Nella tua istanza ci sono già 0.001 ether, che non sono tuoi." +
       "\n\n" +
-      "Obiettivo: porta a 0 il saldo del Caveau, poi consegna l'istanza a Gauntlet. Il codice è pubblico: leggi con attenzione cosa fa preleva, e in quale ordine.",
+      "Obiettivo: svuota il Caveau (deve restare meno di 0.0001 ether), poi consegna l'istanza a Gauntlet. Il codice è pubblico: leggi con attenzione cosa fa preleva, e in quale ordine.",
   },
   lotteria: {
     titolo: "La Lotteria",
@@ -28,7 +28,7 @@ export const DESCRIZIONI = {
     sfida:
       "Il contratto custodisce un fondo in ETH e paga i buoni firmati dal docente: chi presenta destinatario, importo e firma a riscatta fa partire il pagamento. Un buono da 0.0001 ether è già stato riscattato alla creazione della tua istanza, che ora ha 0.0009 ether." +
       "\n\n" +
-      "Obiettivo: porta a 0 il saldo dell'istanza, poi consegnala a Gauntlet. Non hai la chiave del docente e non ti serve. Il codice è pubblico: chiediti che cosa dice davvero la firma, e che cosa non dice.",
+      "Obiettivo: svuota l'istanza (deve restare meno di un buono, cioè meno di 0.0001 ether), poi consegnala a Gauntlet. Non hai la chiave del docente e non ti serve. Il codice è pubblico: chiediti che cosa dice davvero la firma, e che cosa non dice.",
   },
   salvadanaio: {
     titolo: "Il Salvadanaio",

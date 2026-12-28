@@ -28,6 +28,7 @@ import {
 const TESTI_IMPEGNO = {
   nessuno: "Nessun impegno registrato.",
   registrato: "Impegno registrato: ora puoi rivelare.",
+  inAttesa: "Impegno registrato. Rivela si sblocca tra pochi blocchi:",
   senzaSale: "Il sale di questo impegno non è in questo browser: fai un impegno nuovo.",
 };
 
@@ -99,6 +100,22 @@ const ASPETTO_SICURA = {
   riquadro: "border-successo/30 bg-successo/10 text-successo",
 };
 
+/** Intervallo tra i blocchi di npx hardhat node (mining.interval in hardhat.config.ts), per la stima in secondi. */
+const SECONDI_PER_BLOCCO = 2;
+
+/**
+ * Blocchi che mancano prima che rivela sia accettata. La transazione finisce nel blocco dopo
+ * quello attuale, e TagliaSicura la accetta da impegno.blocco + ATTESA_MINIMA.
+ *
+ * @param {{ bloccoImpegno: bigint, attesa: bigint }} dati Dati della taglia sicura.
+ * @param {bigint} bloccoAttuale Ultimo blocco della catena.
+ * @returns {bigint} 0 se si può già rivelare.
+ */
+function blocchiMancanti({ bloccoImpegno, attesa }, bloccoAttuale) {
+  const mancanti = bloccoImpegno + attesa - (bloccoAttuale + 1n);
+  return mancanti > 0n ? mancanti : 0n;
+}
+
 /**
  * Passo attuale del percorso di TagliaSicura, ricavato dai dati già letti.
  *
@@ -130,6 +147,8 @@ function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato, inAt
   const [dati, setDati] = useState(null);
   const [errore, setErrore] = useState("");
   const [testo, setTesto] = useState("");
+  // Ultimo blocco della catena: serve a TagliaSicura per sapere quando si può rivelare.
+  const [bloccoAttuale, setBloccoAttuale] = useState(null);
 
   // Una chiave per contratto e account: due account sullo stesso browser non si sovrascrivono.
   const chiave = `gauntlet.impegno.${taglia.target}.${indirizzo}`;
@@ -161,7 +180,10 @@ function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato, inAt
         saldo: await signer.provider.getBalance(taglia.target),
         daRitirare: await taglia.daRitirare(indirizzo),
         impegno: sicura ? await leggiStatoImpegno() : null,
+        bloccoImpegno: sicura ? (await taglia.impegni(indirizzo)).blocco : null,
+        attesa: sicura ? await taglia.ATTESA_MINIMA() : null,
       });
+      setBloccoAttuale(BigInt(await signer.provider.getBlockNumber()));
     } catch (e) {
       setErrore(descriviErrore(e));
     }
@@ -170,6 +192,25 @@ function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato, inAt
   useEffect(() => {
     aggiorna();
   }, []);
+
+  // Mancano blocchi prima di poter rivelare: si rilegge il numero del blocco ogni secondo finché
+  // non basta. Il nodo locale produce un blocco ogni 2 secondi anche senza transazioni.
+  const attendeBlocchi =
+    sicura && dati !== null && dati.impegno === "registrato" && bloccoAttuale !== null &&
+    blocchiMancanti(dati, bloccoAttuale) > 0n;
+  useEffect(() => {
+    if (!attendeBlocchi) {
+      return;
+    }
+    const timer = setInterval(async () => {
+      try {
+        setBloccoAttuale(BigInt(await signer.provider.getBlockNumber()));
+      } catch {
+        // Un errore di lettura passeggero: si riprova al giro dopo.
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [attendeBlocchi]);
 
   /** Esegue una transazione e poi rilegge i dati, qualunque sia l'esito. */
   async function esegui(invia) {
@@ -203,9 +244,9 @@ function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato, inAt
       throw new Error(TESTI_IMPEGNO.senzaSale);
     }
     const { parola, sale } = salvati;
-    // Si simula sul blocco in attesa, cioè quello in cui finirà la transazione. Senza blockTag si userebbe
-    // l'ultimo blocco, che sul nodo Hardhat è proprio quello dell'impegno: darebbe sempre
-    // RivelazioneTroppoPresto. Aspettare non serve: il nodo crea un blocco solo quando arriva una transazione.
+    // Si simula sul blocco in attesa, cioè quello in cui finirà la transazione: TagliaSicura la accetta
+    // solo da impegno.blocco + ATTESA_MINIMA. Senza blockTag si userebbe l'ultimo blocco, uno prima,
+    // e la simulazione direbbe RivelazioneTroppoPresto anche quando la transazione vera passerebbe.
     await taglia.rivela.staticCall(parola, sale, { blockTag: "pending" });
     return taglia.rivela(parola, sale);
   }
@@ -223,6 +264,7 @@ function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato, inAt
   function mostraDati() {
     const giaVinta = dati.vincitore !== ZeroAddress;
     const passo = sicura ? passoSicura(dati) : null;
+    const mancanti = sicura && bloccoAttuale !== null ? blocchiMancanti(dati, bloccoAttuale) : 0n;
 
     return (
       <div className="space-y-5">
@@ -263,7 +305,14 @@ function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato, inAt
             </label>
             {sicura ? (
               <>
-                <p className="text-sm">{TESTI_IMPEGNO[dati.impegno]}</p>
+                {mancanti > 0n ? (
+                  <p className="text-sm">
+                    {TESTI_IMPEGNO.inAttesa} ancora {mancanti.toString()} (circa{" "}
+                    {(Number(mancanti) * SECONDI_PER_BLOCCO).toString()} secondi sul nodo locale).
+                  </p>
+                ) : (
+                  <p className="text-sm">{TESTI_IMPEGNO[dati.impegno]}</p>
+                )}
                 {/* Il pulsante del passo attuale è quello in evidenza. */}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Pulsante
@@ -278,15 +327,16 @@ function SchedaTaglia({ taglia, sicura, indirizzo, signer, stato, setStato, inAt
                     variante={passo === 1 ? "primario" : "secondario"}
                     icona={Eye}
                     onClick={() => esegui(rivela)}
-                    disabled={inAttesa || dati.impegno !== "registrato"}
+                    disabled={inAttesa || dati.impegno !== "registrato" || mancanti > 0n}
                   >
                     Rivela
                   </Pulsante>
                 </div>
                 <Messaggio tono="info">
                   Impegna invia solo un hash della parola del campo. Rivela usa la parola e il sale salvati in questo
-                  browser con l'ultimo impegno. Se hai sbagliato parola, fai un impegno nuovo: sostituisce il
-                  precedente.
+                  browser con l'ultimo impegno, e si può fare solo dopo {dati.attesa.toString()} blocchi
+                  dall'impegno: chi si impegnasse dopo aver visto la tua parola arriverebbe tardi. Se hai sbagliato
+                  parola, fai un impegno nuovo: sostituisce il precedente e fa ripartire l'attesa.
                 </Messaggio>
               </>
             ) : (

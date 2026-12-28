@@ -19,6 +19,12 @@ contract FabbricaCaveau is ILivello {
     /// @param istanza Indirizzo dell'istanza creata.
     event IstanzaGenerata(address indexed studente, address istanza);
 
+    /// @notice Il Caveau conta come svuotato se resta meno di questo importo (lo stesso DEPOSITO di
+    ///         LadroCaveau).
+    /// @dev Non si chiede saldo 0: chiunque può forzare qualche wei nell'istanza con selfdestruct, e
+    ///      l'attacco preleva a passi di DEPOSITO, quindi lascerebbe quel resto e non vincerebbe mai.
+    uint256 public constant SOGLIA_SVUOTATO = 0.0001 ether;
+
     /// @notice Chi ha chiamato non è Gauntlet.
     error SoloGauntlet();
 
@@ -58,9 +64,9 @@ contract FabbricaCaveau is ILivello {
     /// @notice true se il Caveau è stato svuotato.
     /// @dev Il secondo parametro (studente) non serve a questo livello, quindi non ha nome.
     /// @param istanza Indirizzo del Caveau da controllare.
-    /// @return true se il saldo dell'istanza è 0.
+    /// @return true se il saldo dell'istanza è minore di SOGLIA_SVUOTATO.
     function verifica(address istanza, address) external view returns (bool) {
-        return istanza.balance == 0;
+        return istanza.balance < SOGLIA_SVUOTATO;
     }
 
     /// @notice Nome leggibile del livello.

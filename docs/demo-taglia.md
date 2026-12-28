@@ -8,7 +8,7 @@ Due scenari con lo stesso bot: su `TagliaIngenua` ruba il premio allo studente, 
 2. Primo terminale, da lasciare aperto: `npm run node`.
 3. Secondo terminale: `npm run demo:taglia`.
 
-La demo dura circa 20 secondi e termina da sola. Si può ripetere sullo stesso nodo: ogni volta fa un deploy nuovo.
+La demo dura circa 25 secondi e termina da sola. Si può ripetere sullo stesso nodo: ogni volta fa un deploy nuovo.
 
 **Piano B:** `npm run demo:taglia:piano-b`, sempre con il nodo avviato. Dura pochi secondi e dà lo stesso risultato senza ascoltare la mempool: lo script consegna al bot la transazione dello studente e crea il blocco a mano. Si usa se il bot non riesce a collegarsi o non vede le transazioni. Mostra che conta la commissione e non l'ordine di arrivo; non mostra come il bot scopre le transazioni.
 
@@ -24,7 +24,7 @@ La demo dura circa 20 secondi e termina da sola. Si può ripetere sullo stesso n
 | Blocco: BOT riuscita, STUDENTE riuscita | «Il bot copia anche questa e la sua transazione riesce. Però ha registrato a suo nome un hash che contiene l'indirizzo dello studente: non gli servirà.» |
 | Scenario 2, passo 2: lo studente invia `rivela` | «L'impegno è già in un blocco, quindi ora la parola si può mostrare.» |
 | Blocco: BOT in posizione 0 ma FALLITA, STUDENTE riuscita | «Il bot è passato davanti anche stavolta, ma il contratto ricalcola l'hash con il suo indirizzo e non torna: `ImpegnoNonValido`. Vince lo studente.» |
-| Riepilogo | «Stesso bot, stessa tecnica, due risultati diversi. Il commit-reveal non impedisce il sorpasso: lo rende inutile.» |
+| Riepilogo | «Stesso bot, stessa tecnica, due risultati diversi. Il commit-reveal non impedisce il sorpasso: lo rende inutile, a meno che la rivela resti in attesa per 3 blocchi o più.» |
 
 ## Come funziona il bot
 
@@ -40,7 +40,7 @@ La commissione di priorità va a chi produce il blocco, che quindi ha interesse 
 ## Perché su TagliaSicura fallisce
 
 - **L'indirizzo dentro l'impegno:** l'hash copiato vale solo per lo studente. Quando rivela il bot, il contratto usa l'indirizzo del bot e ottiene un hash diverso.
-- **Il blocco successivo:** quando il bot legge la parola nella `rivela` potrebbe creare un impegno suo, ma potrebbe usarlo solo da un blocco dopo. In questa demo lo studente ha già vinto.
+- **L'attesa minima:** quando il bot legge la parola nella `rivela` potrebbe creare un impegno suo, ma potrebbe usarlo solo `ATTESA_MINIMA` blocchi (3) dopo. In questa demo lo studente ha già vinto. Per questo, dopo l'impegno, la demo aspetta 3 blocchi prima di far rivelare lo studente.
 
 I dettagli e i rischi residui sono in [docs/livelli/taglia.md](livelli/taglia.md).
 
@@ -48,7 +48,7 @@ I dettagli e i rischi residui sono in [docs/livelli/taglia.md](livelli/taglia.md
 
 - Il nodo Hardhat ordina le transazioni per commissione. Su una rete vera l'ordine lo decide chi costruisce il blocco: pagare di più aiuta, ma non è una garanzia.
 - Esistono canali privati che portano le transazioni a chi costruisce il blocco senza passare dalla mempool pubblica: un bot come questo non le vedrebbe.
-- Il blocco ogni 4 secondi è scelto per la demo, per dare al bot il tempo di copiare e a chi guarda il tempo di leggere.
+- Il blocco ogni 4 secondi è scelto per la demo, per dare al bot il tempo di copiare e a chi guarda il tempo di leggere. Fuori dalla demo il nodo (`npm run node`) produce un blocco ogni 2 secondi, così l'attesa di TagliaSicura scorre anche nel browser; alla fine la demo rimette questo intervallo.
 - Il bot lavora solo sul nodo locale, con un account di prova di Hardhat.
 
 ## Se qualcosa non va

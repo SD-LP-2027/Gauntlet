@@ -8,7 +8,8 @@ const FORMATO_MATRICOLA = /^\d{10}$/;
 
 /**
  * Crea le rotte del registro delle matricole (abbinamento indirizzo → matricola).
- * È l'unico dato personale del sistema: per il GDPR resta fuori catena (L10),
+ * L'abbinamento è il dato personale più delicato del sistema: rende identificabile
+ * l'indirizzo, che da solo è un dato pseudonimo. Per il GDPR resta fuori catena (L10),
  * in un file JSON ignorato da git, e non viene mai scritto nei log.
  *
  * @param {object} opzioni

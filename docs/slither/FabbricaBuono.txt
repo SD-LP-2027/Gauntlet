@@ -1,9 +1,4 @@
 INFO:Detectors:
-Detector: incorrect-equality
-FabbricaBuono.verifica(address,address) (contracts/livelli/buono/FabbricaBuono.sol#90-92) uses a dangerous strict equality:
-	- istanza.balance == 0 (contracts/livelli/buono/FabbricaBuono.sol#91)
-Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
-INFO:Detectors:
 Detector: missing-zero-check
 BuonoFirmato.constructor(address).firmatario_ (contracts/livelli/buono/BuonoFirmato.sol#21) lacks a zero-check on :
 		- firmatario = firmatario_ (contracts/livelli/buono/BuonoFirmato.sol#22)
@@ -21,4 +16,4 @@ Detector: low-level-calls
 Low level call in BuonoFirmato.riscatta(address,uint256,bytes) (contracts/livelli/buono/BuonoFirmato.sol#33-52):
 	- (ok,None) = destinatario.call{value: importo}() (contracts/livelli/buono/BuonoFirmato.sol#50)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
-INFO:Slither:contracts/livelli/buono/FabbricaBuono.sol analyzed (3 contracts with 102 detectors), 7 result(s) found
+INFO:Slither:contracts/livelli/buono/FabbricaBuono.sol analyzed (3 contracts with 102 detectors), 6 result(s) found

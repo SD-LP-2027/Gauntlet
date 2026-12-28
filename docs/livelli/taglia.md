@@ -70,9 +70,9 @@ L'idea (pattern **Commit-Reveal**) è dividere la risposta in due transazioni, c
 
    dove il `sale` è un valore casuale scelto da lui, e chiama `impegna(hashImpegno)`. Il contratto salva l'hash e il blocco attuale in `impegni[msg.sender]`. Dall'hash non si risale alla parola.
 
-2. **Rivelazione.** In un blocco successivo lo studente chiama `rivela(parola, sale)`. Il contratto controlla, in quest'ordine:
+2. **Rivelazione.** Almeno `ATTESA_MINIMA` blocchi (3) dopo quello dell'impegno, lo studente chiama `rivela(parola, sale)`. Il contratto controlla, in quest'ordine:
    - che `msg.sender` abbia un impegno (altrimenti `ImpegnoNonValido`);
-   - che `block.number > impegno.blocco` (altrimenti `RivelazioneTroppoPresto`);
+   - che `block.number >= impegno.blocco + ATTESA_MINIMA` (altrimenti `RivelazioneTroppoPresto`);
    - che `keccak256(abi.encode(parola, sale, msg.sender))` sia uguale all'hash salvato (altrimenti `ImpegnoNonValido`);
    - che la parola sia giusta (altrimenti `RispostaSbagliata`);
    - che nessuno abbia già vinto (altrimenti `TagliaGiaVinta`).
@@ -82,13 +82,14 @@ L'idea (pattern **Commit-Reveal**) è dividere la risposta in due transazioni, c
 - se copia l'**impegno** (lo stesso `hashImpegno`) e poi la **rivelazione** (stessa parola, stesso sale), il contratto ricalcola l'hash con `msg.sender` = indirizzo del bot. L'hash che esce è diverso da quello salvato, che contiene l'indirizzo dello studente: `ImpegnoNonValido`.
 - per avere un impegno valido suo, il bot dovrebbe calcolare `keccak256(abi.encode(parola, sale, indirizzo del bot))`, ma per farlo gli serve la parola, che nell'impegno dello studente non si vede.
 
-**Perché serve il blocco successivo.** Se si potesse impegnare e rivelare nello stesso blocco, il bot potrebbe vedere la `rivela` dello studente in attesa, leggerne la parola e mandare, con commissione più alta, una sua `impegna` più una sua `rivela` nello stesso blocco, prima dello studente. Con `block.number > impegno.blocco`, invece, il bot può impegnarsi al più nello stesso blocco della `rivela` dello studente e può rivelare solo in un blocco dopo: a quel punto la `rivela` dello studente è già stata eseguita e lo studente ha vinto.
+**Perché serve l'attesa minima.** Se si potesse impegnare e rivelare subito, il bot potrebbe vedere la `rivela` dello studente in attesa, leggerne la parola e mandare, con commissione più alta, una sua `impegna` più una sua `rivela`, prima dello studente. Con `block.number >= impegno.blocco + ATTESA_MINIMA`, invece, il bot che si impegna dopo aver visto la parola deve aspettare 3 blocchi prima di rivelare: nel frattempo la `rivela` dello studente viene eseguita e lo studente ha vinto. Con la sola regola "un blocco dopo" bastava che la `rivela` dello studente restasse in attesa per un blocco (per esempio per una commissione bassa) e il bot vinceva.
 
 ## Rischi residui
 
 - **Chi rivela espone la parola.** Dopo la `rivela` la parola è pubblica. Se un altro aveva già un impegno valido con la stessa parola (l'aveva trovata anche lui, per esempio leggendo lo storage), può rivelare a sua volta e, con una commissione più alta, passare davanti. Commit-reveal protegge da chi copia, non da chi conosce già la risposta.
 - **Sale debole.** Se il sale è indovinabile (per esempio 0 o una parola comune) e le parole possibili sono poche, il bot può provare tutte le combinazioni `(parola, sale, indirizzo dello studente)` finché trova l'hash dell'impegno, e così scoprire la parola prima della rivelazione. Il sale deve essere lungo e casuale.
-- **Due transazioni.** Impegno e rivelazione costano due transazioni e quindi due commissioni, e il giocatore deve aspettare almeno un blocco.
+- **Rivelazione bloccata troppo a lungo.** L'attesa minima protegge solo se la `rivela` dello studente entra in un blocco entro `ATTESA_MINIMA` blocchi da quando il bot l'ha vista. Se resta in attesa più a lungo (commissione troppo bassa, rete congestionata), il bot fa in tempo a impegnarsi, aspettare e rivelare prima di lui. Un test lo mostra. Un'attesa più lunga riduce il rischio ma non lo toglie, e rende il gioco più lento.
+- **Due transazioni.** Impegno e rivelazione costano due transazioni e quindi due commissioni, e il giocatore deve aspettare `ATTESA_MINIMA` blocchi. Sul nodo locale la rete `node` produce un blocco ogni 2 secondi, quindi l'attesa dura circa 6 secondi anche se nessuno manda transazioni.
 - **La Cassaforte resta leggibile.** TagliaSicura corregge il front-running, non la Cassaforte: la parola segreta si legge ancora dallo slot 0. In questa sfida è voluto (è la soluzione), ma in un caso reale il segreto andrebbe salvato solo come hash.
 
 ## Pattern e slide
